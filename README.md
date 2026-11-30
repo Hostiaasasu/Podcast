@@ -2,7 +2,7 @@
 
 Outil local pour Mac (Intel ou Apple Silicon) : enregistrer un podcast en qualité maximale, puis monter, sous-titrer et publier. Tout tourne sur ton Mac.
 
-> **État : phases 1 (enregistrement), 2 (import, synchro, transcription) et 3 (audio pro).** Les suivantes (rushs, multicam, clips, publication) arrivent ensuite.
+> **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) et 4 (rush simple + habillage de marque).** Les suivantes (multicam, clips, pack de publication) arrivent ensuite.
 
 ## Installer (une seule fois)
 
@@ -39,6 +39,19 @@ Les fichiers sont dans `~/PodStudio/<date>_<épisode>/recordings/take-001/` : un
 
 Conseil NT1 : ce sont des micros très sensibles à la pièce. Si la diaphonie reste forte à l'écoute, choisis « Pièce difficile », éloigne les micros l'un de l'autre et rapproche chacun de sa bouche.
 
+## Rush simple (page « Rush »)
+
+Dépose **une vidéo** (1 caméra, son de la caméra), clique **Analyser** (page « Importer & transcrire »), puis sur « Rush » :
+1. **Coupes automatiques** : silences raccourcis, hésitations (« euh »…) supprimées, coupes calées sur les images et sur les creux de voix. Tu vois ce qui est retiré et tu peux **remettre** un passage.
+2. **Son** : nettoyé et normalisé à −16 LUFS ; **image** : recadrage doux sur le visage et zoom léger à chaque coupe (masque les « jump cuts »).
+3. **Sous-titres** aux couleurs de ta **marque** (couleurs, police, logo, style : mot actif en couleur, encadré, karaoké ou simple), placés dans la zone sûre des réseaux.
+4. **Export 16:9 et 9:16**, qualité réglable (jusqu'à 25 Mbit/s, la recommandation de Spotify).
+
+**Deux moteurs de sous-titres :** *Rapide (ffmpeg)* pour tout, y compris 1 h de vidéo ; *Design animé (Remotion)* pour des clips courts (carte de titre, sous-titres animés) : très beau, mais ≈ 1 min de calcul pour 20 s de vidéo. Remotion est **gratuit jusqu'à 3 personnes** dans l'équipe.
+
+## Publier
+Voir [`docs/PUBLICATION.md`](docs/PUBLICATION.md) : le plus simple est **Spotify for Creators** (gratuit, vidéo native, diffusion automatique vers Apple/Amazon/Deezer par RSS). Pas de publication directe en V1.
+
 Une seule caméra sans micro séparé ? Importe juste la vidéo : son son est transcrit (mode « rush »).
 
 **Mettre à jour :** double-clique sur `Mettre a jour.command`.
@@ -54,6 +67,7 @@ Une seule caméra sans micro séparé ? Importe juste la vidéo : son son est tr
 | Saturation (SATURATION rouge) / son faible | Baisse ou monte le **gain** de la carte son : crêtes visées vers **−12 dB**. |
 
 | « Synchro : échec » | Le son de la caméra est trop différent des micros. Fais le **bip de synchro** (activé par défaut) ou un clap net devant la caméra. |
+| « Design animé » indisponible | Node.js n'a pas pu s'installer : relance `install.sh`. Le moteur « Rapide (ffmpeg) » marche sans. |
 | La transcription est lente / la mémoire sature | Ferme Chrome/Slack/Zoom pendant l'analyse (surtout avec 8 Go de RAM). |
 
 Autre souci ? Double-clique `diagnostic.command` et envoie le fichier `~/PodStudio-diagnostic.txt`.

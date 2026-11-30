@@ -1,0 +1,6 @@
+#removed{max-height:260px;overflow:auto;margin-top:10px}
+.rm{display:grid;grid-template-columns:24px 90px 70px 1fr;gap:8px;align-items:center;padding:3px 2px;font-size:13px;border-bottom:1px solid var(--line)}
+.rm .k{font-size:11px;padding:1px 7px;border-radius:9px;color:#fff;background:var(--muted)}.rm .k.f{background:var(--warn)}
+.vids{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:flex-start}.vids figure{margin:0}.vids video{border-radius:8px;background:#000;max-height:420px;max-width:100%}
+.vids figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+input[type=color]{width:56px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}

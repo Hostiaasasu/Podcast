@@ -91,6 +91,12 @@ def cmd_diagnostic(args) -> int:
     except Exception as e:  # noqa: BLE001
         lines.append(f"ffmpeg / filtres audio : PROBLÈME — {e}")
     try:
+        from . import remotion as _rm
+        st = _rm.status()
+        lines.append(f"Remotion (design animé) : {'prêt' if st['ready'] else 'non installé'} — Node : {st['node'] or 'introuvable'}")
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"Remotion : PROBLÈME — {e}")
+    try:
         from .recorder.backends import SoundDeviceBackend
         be = SoundDeviceBackend()
         ins = be.list_inputs()

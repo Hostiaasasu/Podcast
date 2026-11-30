@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio · Rush</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/audio.css">
+<link rel="stylesheet" href="/static/rush.css">
+</head>
+<body>
+<header>
+  <h1>PodStudio</h1>
+  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush" class="on">Rush</a></nav>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> Vidéo</h2>
+  <div class="row wrap"><select id="project"></select><select id="cam"></select></div>
+  <p id="warn" class="hint"></p>
+  <p class="hint">Dépose une vidéo dans « Importer &amp; transcrire », clique <b>Analyser</b> (transcription), puis reviens ici.</p>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span> Coupes automatiques</h2>
+  <div id="cutsl" class="sliders"></div>
+  <label class="chk"><input type="checkbox" id="fill"> Supprimer les hésitations <input id="fillers" style="width:260px" title="mots à supprimer, séparés par des virgules"></label>
+  <div class="row wrap"><button id="plan" class="go">✂ Calculer les coupes</button><span id="pstat" class="hint"></span></div>
+  <div id="removed"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span> Image, son et sous-titres</h2>
+  <div id="othersl" class="sliders"></div>
+  <div class="grid2">
+    <div><span class="hint">Formats</span><div class="row"><label class="chk"><input type="checkbox" id="f169" checked> 16:9 (YouTube, Spotify)</label><label class="chk"><input type="checkbox" id="f916" checked> 9:16 (Reels, TikTok, Shorts)</label></div></div>
+    <label>Qualité <select id="quality"><option value="standard">Standard (12 Mbit/s)</option><option value="high" selected>Haute (20 Mbit/s)</option><option value="max">Maximale (25 Mbit/s, Spotify)</option></select></label>
+    <label>Moteur sous-titres <select id="engine"><option value="ffmpeg">Rapide (ffmpeg)</option><option value="remotion">Design animé (Remotion)</option></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="face" checked> Recadrer sur le visage <span class="hint">(9:16 : indispensable)</span></label>
+  <label class="chk"><input type="checkbox" id="subs" checked> Sous-titres aux couleurs de la marque</label>
+  <label class="chk"><input type="checkbox" id="logo" checked> Logo de la marque</label>
+  <div id="rmbox" class="grid2 hidden">
+    <label>Titre en incrustation (moteur animé) <input id="t-text" placeholder="ex. Pourquoi 90 % des annonces échouent"></label>
+    <label>Sous-titre du titre <input id="t-sub" placeholder="facultatif"></label>
+  </div>
+  <p id="rmhint" class="hint hidden">Le moteur animé rend image par image dans un navigateur : très beau, mais lent (compte ≈ 1 min de calcul par 20 s de vidéo). Pour des clips courts ; au-delà de 15 min, utilise le moteur rapide.</p>
+</section>
+
+<section class="card">
+  <h2><span class="n">4</span> Marque <span class="opt">réglée une fois, utilisée partout</span></h2>
+  <div class="grid2">
+    <label>Couleur principale <input type="color" id="b-primary"></label>
+    <label>Couleur d'accent (mot actif) <input type="color" id="b-accent"></label>
+    <label>Texte <input type="color" id="b-text"></label>
+    <label>Contour / fond <input type="color" id="b-dark"></label>
+    <label>Style <select id="b-style"><option value="highlight">Mot actif en couleur</option><option value="box">Mot actif encadré</option><option value="karaoke">Karaoké</option><option value="plain">Simple</option></select></label>
+    <label>Position <select id="b-pos"><option value="lower">Bas (zone sûre)</option><option value="middle">Milieu</option><option value="top">Haut</option></select></label>
+    <label>Mots par ligne <input type="number" id="b-words" min="1" max="8"></label>
+    <label>Taille du texte (% de la hauteur) <input type="number" id="b-size" min="2" max="9" step="0.2"></label>
+    <label>Police (.ttf / .otf) <span class="row"><input id="b-font" placeholder="Roboto Black (par défaut)" style="flex:1"><button id="pickfont" class="secondary">Choisir…</button></span></label>
+    <label>Logo (PNG transparent) <span class="row"><input id="b-logo" placeholder="aucun" style="flex:1"><button id="picklogo" class="secondary">Choisir…</button></span></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="b-upper"> Texte en MAJUSCULES</label>
+  <div class="row"><button id="bsave" class="secondary">Enregistrer la marque</button><span id="bmsg" class="hint"></span></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">5</span> Générer</h2>
+  <div class="row wrap"><button id="go" class="big go">▶ Monter la vidéo</button><button id="cancel" class="secondary hidden">Annuler</button></div>
+  <div class="progress hidden" id="prog"><div id="bar"></div></div>
+  <p id="jobmsg" class="hint"></p>
+  <div id="result"></div>
+</section>
+
+</main>
+<script src="/static/rush.js"></script>
+</body>
+</html>

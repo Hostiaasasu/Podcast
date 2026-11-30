@@ -27,6 +27,8 @@ from .jobs import JobManager
 from .media import MediaError
 from .pipeline import glossary_path, load_glossary, run_pipeline
 from .audio import master as AM, process as AP
+from . import brand as BR
+from .rush import render as RR
 
 WEB = Path(__file__).parent / "web"
 
@@ -114,6 +116,15 @@ class PreviewIn(BaseModel):
 class PresetIn(BaseModel):
     name: str
     settings: dict
+
+
+class RushIn(BaseModel):
+    media_id: str | None = None
+    settings: dict = {}
+
+
+class BrandIn(BaseModel):
+    brand: dict
 
 
 class ConfigIn(BaseModel):
@@ -600,6 +611,86 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
         if not f.exists():
             raise HTTPException(404, "Fichier introuvable : lance le traitement.")
         return FileResponse(f, media_type="audio/wav" if f.suffix == ".wav" else "audio/mp4")
+
+    # ------------------------------------------------------------------ phase 4 : rush simple + marque
+    @app.get("/api/brand")
+    def get_brand():
+        return {"brand": BR.load_brand(), "defaults": BR.DEFAULT_BRAND}
+
+    @app.put("/api/brand")
+    def put_brand(body: BrandIn):
+        try:
+            return {"brand": BR.save_brand(body.brand)}
+        except MediaError as e:
+            _err(e)
+
+    @app.post("/api/pick-file")
+    def pick_file(kind: str = "font"):
+        if sys.platform != "darwin":
+            raise HTTPException(501, "Sélecteur disponible sur Mac seulement : colle un chemin à la place.")
+        types = '{"ttf","otf"}' if kind == "font" else '{"png","jpg","jpeg"}'
+        p = subprocess.run(["osascript", "-e", f'POSIX path of (choose file of type {types} with prompt "Choisis le fichier")'],
+                           capture_output=True, text=True)
+        return {"path": p.stdout.strip() if p.returncode == 0 else ""}
+
+    @app.get("/api/rush/defaults")
+    def rush_defaults():
+        return {"defaults": RR.DEFAULTS, "qualities": RR.QUALITY, "formats": list(RR.FORMATS)}
+
+    @app.get("/api/projects/{pid}/rush")
+    def get_rush(pid: str):
+        try:
+            proj = app.state.store.load(pid)
+        except ProjectError as e:
+            _err(e, 404)
+        r = proj.get("rush", {})
+        adir = app.state.store.path(pid) / "exports"
+        return {"cameras": [m for m in proj.get("media", []) if m["role"] == "camera"], "plan": r.get("edl"),
+                "settings": r.get("settings") or RR.normalize({}), "result": r.get("result"),
+                "files": sorted(f.name for f in adir.glob("*.mp4")) if adir.exists() else [],
+                "has_transcript": (app.state.store.path(pid) / "transcript" / "transcript.json").exists()}
+
+    @app.post("/api/projects/{pid}/rush/plan")
+    async def rush_plan(pid: str, body: RushIn):
+        class _Ctx:
+            cancel = __import__("threading").Event()
+
+            def progress(self, p, m=None):
+                pass
+
+            def check(self):
+                pass
+        try:
+            return await run_in_threadpool(RR.plan_rush, _Ctx(), app.state.store, pid, body.media_id, body.settings)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+
+    @app.post("/api/projects/{pid}/rush/render")
+    def rush_render(pid: str, body: RushIn):
+        try:
+            app.state.store.path(pid)
+            clean = RR.normalize(body.settings)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        return app.state.jobs.submit(pid, "rush", lambda ctx: RR.run_rush(ctx, store, pid, body.media_id, clean),
+                                     "Montage automatique (rush)")
+
+    @app.get("/api/projects/{pid}/export-file/{name}")
+    def export_file(pid: str, name: str):
+        if not re.fullmatch(r"[A-Za-z0-9_.\-]+\.(mp4|srt|txt)", name):
+            raise HTTPException(404, "Fichier introuvable.")
+        try:
+            f = app.state.store.path(pid) / "exports" / name
+        except ProjectError as e:
+            _err(e, 404)
+        if not f.exists():
+            raise HTTPException(404, "Fichier introuvable : lance le rendu.")
+        return FileResponse(f, media_type="video/mp4" if f.suffix == ".mp4" else "text/plain")
+
+    @app.get("/rush")
+    def rush_page():
+        return FileResponse(WEB / "rush.html")
 
     @app.get("/audio")
     def audio_page():

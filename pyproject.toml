@@ -10,12 +10,15 @@ dependencies = [
     "numpy>=1.26",
     "sounddevice>=0.4.6",
     "imageio-ffmpeg>=0.5",
+    "opencv-python-headless>=4.9,<5",
+    "font-roboto>=0.0.1",
+    "fonttools>=4.40",
     "mlx-whisper>=0.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "faster-whisper>=1.1; sys_platform != 'darwin' or platform_machine != 'arm64'",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "httpx>=0.27", "playwright>=1.45"]
+dev = ["pytest>=8", "httpx>=0.27", "playwright>=1.45", "scikit-image>=0.22"]
 
 [project.scripts]
 podstudio = "podstudio.cli:main"

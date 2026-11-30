@@ -7,3 +7,6 @@ dist/
 PodStudio/
 *.wav
 .DS_Store
+.tools/
+remotion/node_modules/
+remotion/build/

@@ -37,7 +37,7 @@ def write_wav24(path, x, sr=48000):
     w.close()
 
 
-def write_wav16(path, x, sr=48000):
+def write_wav16(path, x, sr=48000):  # noqa
     import wave
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
@@ -63,3 +63,55 @@ def dialogue(seconds=60, sr=48000, seed=0, turn=4.0, pause=0.8, gain_b=0.35, ble
     mic_a = a_dir + bleed * b_dir * gain_b + parasite + noise * rng.standard_normal(n)
     mic_b = gain_b * b_dir + bleed * a_dir + 0.5 * parasite + noise * rng.standard_normal(n)
     return mic_a.astype(np.float32), mic_b.astype(np.float32), ma, mb
+
+
+def talk(seconds, sr=48000, seed=0):
+    """Voix synthétique sans trou interne (modulation de type syllabes)."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(int(round(seconds * sr))) / sr
+    env = 0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 3.1 * t))
+    fade = np.minimum(1, np.minimum(t, seconds - t) / 0.03)
+    return (rng.standard_normal(len(t)) * 0.12 * env * fade).astype(np.float32)
+
+
+def rush_script(seconds_of=((0.5, 3.5), (5.1, 9.1), (11.1, 14.1), (15.5, 19.5), (21.7, 25.5), (26.9, 29.5)), total=30.0, sr=48000):
+    """Audio d'un rush : de la parole, entrecoupée de vrais silences. Renvoie (audio, masque_parole_par_échantillon)."""
+    n = int(total * sr)
+    a = np.zeros(n, np.float32)
+    mask = np.zeros(n, bool)
+    for i, (s, e) in enumerate(seconds_of):
+        i0, i1 = int(round(s * sr)), int(round(e * sr))
+        a[i0:i1] = talk((i1 - i0) / sr, sr, seed=10 + i)
+        mask[i0:i1] = True
+    a += (np.random.default_rng(99).standard_normal(n) * 0.001).astype(np.float32)
+    return a, mask
+
+
+def make_rush_video(path, audio, mask, seconds, size=(1280, 720), fps=25, sway=300, sr=48000):
+    """Vidéo 'tête parlante' : l'astronaute (visage réel) se balance ; un carré vert s'allume quand la voix parle."""
+    import subprocess
+
+    import cv2
+    from skimage import data
+    from podstudio import media
+    w, h = size
+    face = cv2.resize(data.astronaut(), (768, 768))
+    write_wav16(str(path) + ".wav", audio, sr)
+    cmd = [media.ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps),
+           "-i", "-", "-i", str(path) + ".wav", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "192k", "-shortest", str(path)]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    bg = np.full((h, w, 3), 70, np.uint8)
+    for i in range(int(seconds * fps)):
+        t = i / fps
+        cx = int(w / 2 + sway * np.sin(2 * np.pi * t / 12.0))
+        f = bg.copy()
+        x0 = max(0, min(w - 768, cx - 384))
+        y0 = h - 768 + 40
+        f[max(0, y0):min(h, y0 + 768), x0:x0 + 768] = face[max(0, -y0):max(0, -y0) + min(h, y0 + 768) - max(0, y0)]
+        if mask[min(len(mask) - 1, int(t * sr))]:
+            sx = max(0, min(w - 120, cx - 60))
+            f[330:450, sx:sx + 120] = (0, 255, 0)      # vert pur (absent de la photo), sur la poitrine : hors zone des sous-titres
+        p.stdin.write(f.tobytes())
+    p.stdin.close()
+    p.wait()
