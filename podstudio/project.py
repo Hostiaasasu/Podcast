@@ -63,6 +63,19 @@ class ProjectStore:
         with self._lock:
             atomic_write_json(self.path(pid) / "project.json", data)
 
+    def mutate(self, pid: str, fn) -> dict:
+        """Modifie project.json de façon atomique : fn(data) puis sauvegarde."""
+        with self._lock:
+            data = self.load(pid)
+            fn(data)
+            self.save(pid, data)
+            return data
+
+    def work_dir(self, pid: str) -> Path:
+        d = self.path(pid) / "work"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
     def list(self) -> list[dict]:
         out = []
         if not self.workdir.exists():

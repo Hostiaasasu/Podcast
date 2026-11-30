@@ -27,8 +27,28 @@ def cmd_run(args) -> int:
     print(f"\n  PodStudio démarre sur {url}\n  (laisse cette fenêtre ouverte ; Ctrl+C pour quitter)\n")
     if not args.no_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-    app = create_app(fake_audio=args.fake_audio, workdir=args.workdir)
+    app = create_app(fake_audio=args.fake_audio, workdir=args.workdir, fake_transcriber=args.fake_transcriber)
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    return 0
+
+
+def cmd_download_model(args) -> int:
+    """Télécharge le modèle de transcription (une fois ; ~1,5 Go pour le modèle turbo)."""
+    from .hardware import choose_profile, detect
+    pr = choose_profile(detect())
+    print(f"Téléchargement du modèle de transcription ({pr.whisper_backend}/{pr.whisper_model})…")
+    try:
+        if pr.whisper_backend == "mlx":
+            from huggingface_hub import snapshot_download
+            from .transcribe.backends import MLX_REPOS
+            snapshot_download(MLX_REPOS.get(pr.whisper_model, pr.whisper_model))
+        else:
+            from faster_whisper import WhisperModel
+            WhisperModel(pr.whisper_model, device="cpu", compute_type="int8")
+    except Exception as e:  # noqa: BLE001
+        print(f"Échec : {e}\nVérifie ta connexion ; PodStudio réessaiera au premier lancement d'une analyse.")
+        return 1
+    print("Modèle prêt ✅")
     return 0
 
 
@@ -61,7 +81,12 @@ def cmd_diagnostic(args) -> int:
                  f"vidéo matérielle H.264={pr.video_hw_h264} HEVC={pr.video_hw_hevc})")
     free = shutil.disk_usage(Path.home()).free / 1024**3
     lines.append(f"Espace disque libre : {free:.0f} Go")
-    lines.append(f"ffmpeg : {shutil.which('ffmpeg') or 'non installé (utile à partir de la phase 2)'}")
+    try:
+        from .media import ffmpeg_exe, has_encoder
+        lines.append(f"ffmpeg : {ffmpeg_exe()} (VideoToolbox H.264 : {'oui' if has_encoder('h264_videotoolbox') else 'non'}, "
+                     f"HEVC : {'oui' if has_encoder('hevc_videotoolbox') else 'non'})")
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"ffmpeg : ERREUR — {e}")
     try:
         from .recorder.backends import SoundDeviceBackend
         be = SoundDeviceBackend()
@@ -105,13 +130,17 @@ def main(argv=None) -> int:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true")
     p.add_argument("--fake-audio", action="store_true", help="carte son simulée (démo/tests)")
+    p.add_argument("--fake-transcriber", action="store_true", help="transcription simulée (démo/tests)")
     p.add_argument("--workdir", default=None)
     sub.add_parser("diagnostic")
+    sub.add_parser("download-model")
     r = sub.add_parser("repair")
     r.add_argument("files", nargs="+")
     args = p.parse_args(argv)
     if args.cmd == "diagnostic":
         return cmd_diagnostic(args)
+    if args.cmd == "download-model":
+        return cmd_download_model(args)
     if args.cmd == "repair":
         return cmd_repair(args)
     return cmd_run(args)

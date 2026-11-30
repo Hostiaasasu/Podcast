@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import PlainTextResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -19,6 +20,11 @@ from .config import load_config, save_config
 from .project import ProjectError, ProjectStore
 from .recorder.backends import BackendUnavailable, get_backend
 from .recorder.engine import Engine, RecorderError
+from . import importer, transcript as T
+from .hardware import choose_profile, describe, detect
+from .jobs import JobManager
+from .media import MediaError
+from .pipeline import glossary_path, load_glossary, run_pipeline
 
 WEB = Path(__file__).parent / "web"
 
@@ -51,6 +57,48 @@ class StepIn(BaseModel):
     seconds: float = 3.0
 
 
+class ImportIn(BaseModel):
+    paths: list[str]
+
+
+class TakeIn(BaseModel):
+    take_id: str | None = None
+
+
+class MediaPatch(BaseModel):
+    label: str | None = None
+    role: str | None = None
+
+
+class AnalyzeIn(BaseModel):
+    language: str = "fr"
+    force: bool = False
+
+
+class GlossaryIn(BaseModel):
+    text: str
+
+
+class LineIn(BaseModel):
+    a: int
+    b: int
+    text: str
+
+
+class ReplaceIn(BaseModel):
+    find: str
+    replace: str
+    whole_word: bool = True
+    case_sensitive: bool = False
+    add_to_glossary: bool = False
+
+
+class SpeakerIn(BaseModel):
+    a: int
+    b: int
+    speaker: str
+
+
 class ConfigIn(BaseModel):
     workdir: str
 
@@ -59,7 +107,8 @@ def _err(e: Exception, code: int = 400):
     raise HTTPException(status_code=code, detail=str(e))
 
 
-def create_app(fake_audio: bool = False, backend=None, workdir: str | None = None) -> FastAPI:
+def create_app(fake_audio: bool = False, backend=None, workdir: str | None = None,
+               transcriber=None, fake_transcriber: bool = False) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         cfg = load_config()
@@ -80,6 +129,10 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
         except Exception:  # noqa: BLE001
             pass
         app.state.clients = set()
+        app.state.profile = choose_profile(detect())
+        app.state.jobs = JobManager(app.state.store, app.state.profile.parallel_jobs)
+        app.state.jobs.mark_interrupted()
+        app.state.transcriber = transcriber
         task = asyncio.create_task(_broadcast(app))
         yield
         task.cancel()
@@ -225,6 +278,230 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
             return await run_in_threadpool(engine().stop_recording)
         except RecorderError as e:
             _err(e)
+
+    # ------------------------------------------------------------------ phase 2
+    def _tdir(pid: str) -> Path:
+        try:
+            return app.state.store.path(pid) / "transcript"
+        except ProjectError as e:
+            _err(e, 404)
+
+    def _transcriber():
+        if app.state.transcriber is None:
+            if fake_transcriber:
+                from .transcribe.backends import FakeTranscriber
+                app.state.transcriber = FakeTranscriber()
+            else:
+                from .transcribe.backends import make_transcriber
+                app.state.transcriber = make_transcriber(app.state.profile)
+        return app.state.transcriber
+
+    @app.get("/api/system")
+    def system():
+        return describe()
+
+    @app.post("/api/projects/{pid}/pick")
+    def pick(pid: str, kind: str = "files"):
+        """Fenêtre de choix de fichiers macOS (le navigateur ne donne pas les chemins)."""
+        if sys.platform != "darwin":
+            raise HTTPException(501, "Sélecteur disponible sur Mac seulement : colle un chemin à la place.")
+        what = "choose folder" if kind == "folder" else "choose file with multiple selections allowed"
+        script = (f'set r to {what} with prompt "Choisis les fichiers à importer"\n'
+                  'if class of r is list then\nset out to ""\nrepeat with f in r\n'
+                  'set out to out & POSIX path of f & linefeed\nend repeat\nreturn out\nelse\nreturn POSIX path of r\nend if')
+        p = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+        if p.returncode != 0:
+            return {"paths": []}
+        return {"paths": [l for l in p.stdout.splitlines() if l.strip()]}
+
+    @app.post("/api/projects/{pid}/import")
+    async def import_files(pid: str, body: ImportIn):
+        try:
+            return await run_in_threadpool(importer.import_paths, app.state.store, pid, body.paths)
+        except ProjectError as e:
+            _err(e, 404)
+
+    @app.post("/api/projects/{pid}/import-take")
+    async def import_take(pid: str, body: TakeIn):
+        try:
+            return await run_in_threadpool(importer.import_take, app.state.store, pid, body.take_id)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+
+    @app.patch("/api/projects/{pid}/media/{mid}")
+    def patch_media(pid: str, mid: str, body: MediaPatch):
+        if body.role and body.role not in ("camera", "mic", "music", "other"):
+            _err(ValueError("Rôle inconnu."))
+
+        def work(d):
+            for m in d.get("media", []):
+                if m["id"] == mid:
+                    if body.label is not None:
+                        m["label"] = body.label.strip() or m["label"]
+                    if body.role:
+                        m["role"] = body.role
+        try:
+            app.state.store.mutate(pid, work)
+        except ProjectError as e:
+            _err(e, 404)
+        return {"ok": True}
+
+    @app.delete("/api/projects/{pid}/media/{mid}")
+    def delete_media(pid: str, mid: str):
+        try:
+            app.state.store.mutate(pid, lambda d: d.__setitem__("media", [m for m in d.get("media", []) if m["id"] != mid]))
+        except ProjectError as e:
+            _err(e, 404)
+        return {"ok": True}
+
+    @app.post("/api/projects/{pid}/analyze")
+    def analyze(pid: str, body: AnalyzeIn):
+        try:
+            app.state.store.path(pid)
+            tr = _transcriber()
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        return app.state.jobs.submit(
+            pid, "analyse", lambda ctx: run_pipeline(ctx, store, pid, tr, body.language, body.force),
+            "Analyse de l'épisode")
+
+    @app.get("/api/projects/{pid}/jobs")
+    def jobs(pid: str):
+        try:
+            return app.state.jobs.list(pid)
+        except ProjectError as e:
+            _err(e, 404)
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel_job(job_id: str):
+        return {"ok": app.state.jobs.cancel(job_id)}
+
+    @app.get("/api/glossary")
+    def get_glossary():
+        return {"text": T.glossary_to_text(load_glossary())}
+
+    @app.put("/api/glossary")
+    def put_glossary(body: GlossaryIn):
+        from .util import atomic_write_json
+        atomic_write_json(glossary_path(), T.parse_glossary(body.text))
+        return {"ok": True, "terms": len(T.parse_glossary(body.text)["terms"])}
+
+    def _load_t(pid: str) -> dict:
+        t = T.load_json(_tdir(pid) / "transcript.json")
+        if t is None:
+            raise HTTPException(404, "Pas encore de transcription : lance l'analyse.")
+        return t
+
+    @app.get("/api/projects/{pid}/transcript")
+    def get_transcript(pid: str):
+        t = _load_t(pid)
+        proj = app.state.store.load(pid)
+        cams = [m for m in proj.get("media", []) if m["role"] == "camera"]
+        sync = proj.get("sync", {})
+        cam = next((m for m in cams if sync.get(m["id"], {}).get("ok")), cams[0] if cams else None)
+        s = sync.get(cam["id"], {}) if cam else {}
+        return {"segments": [dict(g, words=[{"w": w["w"], "g": w.get("g", False), "ov": w.get("ov", False)}
+                                            for w in t["words"][g["a"]: g["b"] + 1]])
+                             for g in T.build_segments(t["words"])],
+                "speakers": t.get("speakers", []), "info": t.get("info", {}), "engine": t.get("engine"),
+                "timebase": t.get("timebase"), "n_words": len(t["words"]),
+                "preview": {"media_id": cam["id"], "offset_s": s.get("offset_s", 0.0), "scale": s.get("scale", 1.0),
+                            "synced": bool(s.get("ok"))} if cam and t.get("timebase") == "mic" else
+                           ({"media_id": cam["id"], "offset_s": 0.0, "scale": 1.0, "synced": True} if cam else None),
+                "can_undo": (_tdir(pid) / "transcript.prev.json").exists()}
+
+    def _save_t(pid: str, t: dict, words: list[dict]):
+        t = dict(t, words=words)
+        T.save_transcript(_tdir(pid), t)
+
+    @app.post("/api/projects/{pid}/transcript/line")
+    def edit_line(pid: str, body: LineIn):
+        t = _load_t(pid)
+        n = len(t["words"])
+        if not (0 <= body.a <= body.b < n):
+            _err(ValueError("Ligne introuvable (recharge la page)."))
+        _save_t(pid, t, T.replace_range(t["words"], body.a, body.b, body.text))
+        return {"ok": True}
+
+    @app.post("/api/projects/{pid}/transcript/replace")
+    def replace_all(pid: str, body: ReplaceIn):
+        t = _load_t(pid)
+        words, n = T.global_replace(t["words"], body.find, body.replace, body.whole_word, body.case_sensitive)
+        if n:
+            _save_t(pid, t, words)
+        added = False
+        if body.add_to_glossary and body.replace.strip():
+            g = load_glossary()
+            term = next((x for x in g["terms"] if x["term"] == body.replace.strip()), None)
+            if term is None:
+                term = {"term": body.replace.strip(), "variants": []}
+                g["terms"].append(term)
+            if body.find.strip() not in term["variants"]:
+                term["variants"].append(body.find.strip())
+            from .util import atomic_write_json
+            atomic_write_json(glossary_path(), g)
+            added = True
+        return {"count": n, "glossary_updated": added}
+
+    @app.post("/api/projects/{pid}/transcript/apply-glossary")
+    def apply_gloss(pid: str):
+        t = _load_t(pid)
+        words, changes = T.apply_glossary(t["words"], load_glossary())
+        if changes:
+            _save_t(pid, t, words)
+        return {"count": len(changes), "changes": changes[:50]}
+
+    @app.post("/api/projects/{pid}/transcript/speaker")
+    def set_speaker(pid: str, body: SpeakerIn):
+        t = _load_t(pid)
+        if not (0 <= body.a <= body.b < len(t["words"])):
+            _err(ValueError("Ligne introuvable (recharge la page)."))
+        words = [dict(w, spk=body.speaker) if body.a <= i <= body.b else w for i, w in enumerate(t["words"])]
+        if body.speaker not in t.get("speakers", []):
+            t = dict(t, speakers=list(t.get("speakers", [])) + [body.speaker])
+        _save_t(pid, t, words)
+        return {"ok": True}
+
+    @app.post("/api/projects/{pid}/transcript/undo")
+    def undo(pid: str):
+        d = _tdir(pid)
+        prev = T.load_json(d / "transcript.prev.json")
+        if prev is None:
+            _err(ValueError("Rien à annuler."))
+        from .util import atomic_write_json
+        atomic_write_json(d / "transcript.json", prev)
+        (d / "transcript.prev.json").unlink(missing_ok=True)
+        return {"ok": True}
+
+    @app.get("/api/projects/{pid}/export")
+    def export(pid: str, fmt: str = "srt", speakers: bool = False):
+        t = _load_t(pid)
+        if fmt == "srt":
+            body, ext = T.to_srt(t["words"], show_speaker=speakers), "srt"
+        elif fmt == "txt":
+            body, ext = T.to_txt(t["words"]), "txt"
+        else:
+            raise HTTPException(400, "Format inconnu (srt ou txt).")
+        out = app.state.store.path(pid) / "exports"
+        out.mkdir(exist_ok=True)
+        (out / f"transcription.{ext}").write_text(body, encoding="utf-8")
+        return PlainTextResponse(body, headers={"Content-Disposition": f'attachment; filename="transcription.{ext}"'})
+
+    @app.get("/api/projects/{pid}/proxy/{mid}")
+    def proxy(pid: str, mid: str):
+        proj = app.state.store.load(pid)
+        m = next((m for m in proj.get("media", []) if m["id"] == mid), None)
+        if not m:
+            raise HTTPException(404, "Média introuvable.")
+        f = app.state.store.work_dir(pid) / "proxies" / f"{m['id']}-{m['hash']}.mp4"
+        if not f.exists():
+            raise HTTPException(404, "Proxy pas encore généré : lance l'analyse.")
+        return FileResponse(f, media_type="video/mp4")
+
+    @app.get("/studio")
+    def studio():
+        return FileResponse(WEB / "studio.html")
 
     @app.websocket("/ws")
     async def ws(ws: WebSocket):

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio · Importer & transcrire</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+</head>
+<body>
+<header>
+  <h1>PodStudio</h1>
+  <nav><a href="/">● Enregistrer</a><a href="/studio" class="on">Importer &amp; transcrire</a></nav>
+  <span id="sys" class="phase"></span>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> Épisode</h2>
+  <div class="row"><select id="project"></select></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span> Fichiers de l'épisode</h2>
+  <div class="row wrap">
+    <button id="add-take" class="secondary">Utiliser les micros de la dernière prise</button>
+    <button id="add-files" class="secondary">Ajouter des fichiers…</button>
+    <button id="add-folder" class="secondary">Ajouter un dossier…</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input id="path" placeholder="ou colle un chemin (fichier ou dossier), puis Entrée" style="flex:1">
+  </div>
+  <p class="hint">Les vidéos ne sont <b>pas copiées</b> (elles restent où elles sont) : branche le disque externe avant d'analyser.</p>
+  <div id="media"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span> Analyse <span class="opt">proxies · synchro · transcription</span></h2>
+  <div class="row wrap">
+    <select id="lang" style="flex:0 0 auto"><option value="fr">Français</option><option value="en">English</option></select>
+    <label style="font-size:13px"><input type="checkbox" id="force"> tout recalculer</label>
+    <button id="analyze" class="big go">▶ Analyser</button>
+    <button id="cancel" class="secondary hidden">Annuler</button>
+  </div>
+  <div class="progress hidden" id="prog"><div id="bar"></div></div>
+  <p id="jobmsg" class="hint"></p>
+</section>
+
+<section class="card">
+  <h2><span class="n">4</span> Glossaire <span class="opt">noms, marques, termes</span></h2>
+  <textarea id="gloss" rows="4" placeholder="Hostiaa&#10;Airbnb = air b n b, erbienbi&#10;Final Cut"></textarea>
+  <div class="row"><button id="gsave" class="secondary">Enregistrer</button>
+  <button id="gapply" class="secondary">Appliquer au texte</button>
+  <span id="gmsg" class="hint"></span></div>
+  <p class="hint">Une ligne par terme. Après <code>=</code>, les mauvaises écritures à corriger (facultatif). Les termes de 5 lettres et plus sont aussi corrigés quand ils sonnent pareil.</p>
+</section>
+
+<section class="card">
+  <h2><span class="n">5</span> Transcription</h2>
+  <div id="tinfo" class="hint"></div>
+  <div class="row wrap tools">
+    <input id="find" placeholder="Remplacer…" style="flex:1;min-width:110px"><span>→</span>
+    <input id="repl" placeholder="par…" style="flex:1;min-width:110px">
+    <label style="font-size:13px"><input type="checkbox" id="addg"> toujours corriger ainsi</label>
+    <button id="doreplace" class="secondary">Remplacer partout</button>
+    <button id="undo" class="link">annuler</button>
+  </div>
+  <div class="row wrap" style="margin:6px 0 10px">
+    <a class="btn" href="#" id="ex-srt">Exporter .srt</a>
+    <a class="btn" href="#" id="ex-txt">Exporter .txt</a>
+  </div>
+  <video id="vid" controls class="hidden"></video>
+  <div id="segs" class="segs"></div>
+</section>
+
+</main>
+<script src="/static/studio.js"></script>
+</body>
+</html>

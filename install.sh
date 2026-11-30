@@ -15,17 +15,20 @@ fi
 ARCH="$(uname -m)"
 titre "Mac détecté : macOS $VERSION, puce $([ "$ARCH" = arm64 ] && echo 'Apple Silicon' || echo 'Intel')"
 
-titre "1/3  Outil d'installation (uv)"
+titre "1/4  Outil d'installation (uv)"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 if ! command -v uv >/dev/null 2>&1; then
   curl -LsSf https://astral.sh/uv/install.sh | sh || erreur "Impossible de télécharger uv. Vérifie ta connexion internet."
   export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 fi
 
-titre "2/3  Python et dépendances (quelques minutes la première fois)"
+titre "2/4  Python et dépendances (quelques minutes la première fois)"
 uv sync --no-dev || erreur "L'installation des dépendances a échoué. Relance ce script ; si ça persiste, envoie la capture d'écran."
 
-titre "3/3  Dossier de travail"
+titre "3/4  Modèle de transcription (≈ 1,5 Go, une seule fois)"
+uv run --no-dev podstudio download-model || echo "⚠️  Le modèle sera téléchargé plus tard, au premier lancement d'une analyse."
+
+titre "4/4  Dossier de travail"
 mkdir -p "$HOME/PodStudio"
 
 titre "Installation terminée ✅"
