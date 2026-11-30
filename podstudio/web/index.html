@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>PodStudio</h1>
+  <span class="phase">Phase 1 · Enregistrement</span>
+  <span id="demo" class="badge hidden">MODE DÉMO : carte son simulée</span>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> Épisode</h2>
+  <div class="row">
+    <select id="project"></select>
+    <input id="newname" placeholder="Nom du nouvel épisode (ex. Épisode 12 – Airbnb en 2026)">
+    <button id="create" class="secondary">Créer</button>
+  </div>
+  <p class="hint">Dossier de travail : <code id="workdir"></code>
+    <button id="changewd" class="link">changer</button></p>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span> Matériel</h2>
+  <div class="row">
+    <select id="device"></select>
+    <button id="refresh" class="secondary">Actualiser</button>
+  </div>
+  <div id="channels" class="channels"></div>
+  <div class="options">
+    <label><input type="checkbox" id="safety"> Piste de sécurité à −6 dB</label>
+    <label><input type="checkbox" id="beep" checked> Bips de synchro (début + fin)</label>
+  </div>
+  <details class="tips">
+    <summary>Conseils micros Rode NT1 + M-Track Duo</summary>
+    <ul>
+      <li>Allume le bouton <b>48V</b> de la carte son (obligatoire pour un NT1). Branche/débranche toujours avec le 48V éteint.</li>
+      <li>Place le micro à <b>10–20 cm</b> de la bouche, légèrement de côté, avec un anti-pop.</li>
+      <li>Règle le gain pour des <b>crêtes vers −12 dB</b> sur le vumètre. Jamais dans le rouge.</li>
+      <li>Les NT1 captent très bien la pièce : ferme les fenêtres, coupe les ventilos, mets des tissus/coussins autour.</li>
+      <li>Oriente les deux micros dos à dos ou à distance pour limiter la diaphonie. Le gate de la phase 3 fera le reste.</li>
+      <li>Le bip sort par les haut-parleurs du Mac (pas par le casque) pour être capté par les micros et les caméras.</li>
+    </ul>
+  </details>
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span> Test micro <span class="opt">(30 s, recommandé)</span></h2>
+  <div class="row wrap">
+    <button id="t-silence" class="secondary">① Silence · 3 s</button>
+    <span id="t-mics" class="row wrap"></span>
+    <button id="t-report" class="secondary">③ Diagnostic</button>
+    <button id="t-reset" class="link">recommencer</button>
+  </div>
+  <p id="t-status" class="hint">Étape ① : tout le monde se tait. Étape ② : chacun parle à son tour, à voix normale.</p>
+  <div id="report"></div>
+</section>
+
+<section class="card rec">
+  <h2><span class="n">4</span> Enregistrer</h2>
+  <div id="meters" class="meters"></div>
+  <div class="status">
+    <div id="timer" class="timer">00:00:00</div>
+    <div id="disk" class="hint"></div>
+  </div>
+  <div class="row">
+    <button id="rec" class="big">● Enregistrer</button>
+    <button id="stop" class="big stop hidden">■ Arrêter</button>
+    <button id="resetclips" class="link">effacer les alertes de saturation</button>
+  </div>
+  <ul id="events" class="events"></ul>
+  <h3>Prises de l'épisode</h3>
+  <div id="takes" class="takes"></div>
+</section>
+
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

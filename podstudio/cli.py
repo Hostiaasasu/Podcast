@@ -1,0 +1,116 @@
+"""Ligne de commande : `podstudio`, `podstudio diagnostic`, `podstudio repair`."""
+from __future__ import annotations
+
+import argparse
+import platform
+import socket
+import sys
+import threading
+import webbrowser
+from pathlib import Path
+
+
+def _free_port(start: int) -> int:
+    for port in range(start, start + 20):
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)) != 0:
+                return port
+    return start
+
+
+def cmd_run(args) -> int:
+    import uvicorn
+    from .server import create_app
+
+    port = _free_port(args.port)
+    url = f"http://127.0.0.1:{port}"
+    print(f"\n  PodStudio démarre sur {url}\n  (laisse cette fenêtre ouverte ; Ctrl+C pour quitter)\n")
+    if not args.no_browser:
+        threading.Timer(1.2, lambda: webbrowser.open(url)).start()
+    app = create_app(fake_audio=args.fake_audio, workdir=args.workdir)
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    return 0
+
+
+def cmd_repair(args) -> int:
+    from .audio.wav import repair_wav
+    for f in args.files:
+        try:
+            n = repair_wav(Path(f))
+            print(f"OK  {f} : {n} échantillons ({n / 48000:.1f} s)")
+        except (OSError, ValueError) as e:
+            print(f"ERREUR  {f} : {e}")
+    return 0
+
+
+def cmd_diagnostic(args) -> int:
+    """Rapport à m'envoyer en cas de souci (aucune donnée personnelle)."""
+    import shutil
+    import time
+
+    lines = ["=== PodStudio – diagnostic ==="]
+    lines.append(f"Système : {platform.platform()}")
+    mac = platform.mac_ver()[0]
+    lines.append(f"macOS : {mac or 'n/a'}   Puce : {platform.machine()} "
+                 f"({'Apple Silicon' if platform.machine() == 'arm64' else 'Intel' if platform.machine() in ('x86_64', 'AMD64') else '?'})")
+    lines.append(f"Python : {sys.version.split()[0]}")
+    free = shutil.disk_usage(Path.home()).free / 1024**3
+    lines.append(f"Espace disque libre : {free:.0f} Go")
+    lines.append(f"ffmpeg : {shutil.which('ffmpeg') or 'non installé (utile à partir de la phase 2)'}")
+    try:
+        from .recorder.backends import SoundDeviceBackend
+        be = SoundDeviceBackend()
+        ins = be.list_inputs()
+        lines.append(f"Cartes son d'entrée ({len(ins)}) :")
+        for d in ins:
+            lines.append(f"  - [{d['id']}] {d['name']} — {d['max_input_channels']} entrée(s), "
+                         f"{d['default_samplerate']:.0f} Hz")
+        target = next((d for d in ins if "m-track" in d["name"].lower()), ins[0] if ins else None)
+        if target:
+            import numpy as np
+            lines.append(f"Test de capture 2 s sur « {target['name']} » :")
+            got = []
+            st = be.open_input(target["id"], target["max_input_channels"], 48000, 1024,
+                               lambda i, f, t, s: got.append(np.array(i)))
+            st.start(); time.sleep(2.0); st.stop(); st.close()
+            if got:
+                a = np.concatenate(got)
+                for c in range(a.shape[1]):
+                    pk = float(np.abs(a[:, c]).max())
+                    lines.append(f"  entrée {c + 1} : crête {20 * np.log10(pk) if pk > 0 else -120:.0f} dB"
+                                 f"{'  <-- SILENCE ABSOLU : autorisation micro ?' if pk == 0 else ''}")
+            else:
+                lines.append("  aucune donnée reçue")
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"Audio : ERREUR — {e}")
+    out = "\n".join(lines)
+    print(out)
+    try:
+        dest = Path.home() / "PodStudio-diagnostic.txt"
+        dest.write_text(out, encoding="utf-8")
+        print(f"\nRapport enregistré : {dest}")
+    except OSError:
+        pass
+    return 0
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="podstudio")
+    sub = p.add_subparsers(dest="cmd")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true")
+    p.add_argument("--fake-audio", action="store_true", help="carte son simulée (démo/tests)")
+    p.add_argument("--workdir", default=None)
+    sub.add_parser("diagnostic")
+    r = sub.add_parser("repair")
+    r.add_argument("files", nargs="+")
+    args = p.parse_args(argv)
+    if args.cmd == "diagnostic":
+        return cmd_diagnostic(args)
+    if args.cmd == "repair":
+        return cmd_repair(args)
+    return cmd_run(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

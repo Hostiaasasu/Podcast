@@ -1,0 +1,28 @@
+[project]
+name = "podstudio"
+version = "0.1.0"
+description = "PodStudio : enregistrement et montage de podcast, 100 % local"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "websockets>=12",
+    "numpy>=1.26",
+    "sounddevice>=0.4.6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27", "playwright>=1.45"]
+
+[project.scripts]
+podstudio = "podstudio.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["podstudio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
