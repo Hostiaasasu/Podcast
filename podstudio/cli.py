@@ -54,6 +54,11 @@ def cmd_diagnostic(args) -> int:
     lines.append(f"macOS : {mac or 'n/a'}   Puce : {platform.machine()} "
                  f"({'Apple Silicon' if platform.machine() == 'arm64' else 'Intel' if platform.machine() in ('x86_64', 'AMD64') else '?'})")
     lines.append(f"Python : {sys.version.split()[0]}")
+    from .hardware import choose_profile, detect
+    hw = detect(); pr = choose_profile(hw)
+    lines.append(f"Machine : {hw.chip}, {hw.ram_gb} Go RAM, {hw.cores} coeurs")
+    lines.append(f"Profil perf : {pr.name} (transcription {pr.whisper_backend}/{pr.whisper_model}, "
+                 f"vidéo matérielle H.264={pr.video_hw_h264} HEVC={pr.video_hw_hevc})")
     free = shutil.disk_usage(Path.home()).free / 1024**3
     lines.append(f"Espace disque libre : {free:.0f} Go")
     lines.append(f"ffmpeg : {shutil.which('ffmpeg') or 'non installé (utile à partir de la phase 2)'}")
