@@ -47,7 +47,7 @@ class _Prog:
 
 
 def _env(work: Path, key: str, paths: list[str], duration: float, ctx, prog=None) -> np.ndarray:
-    f = work / "env" / f"{hashlib.sha1(key.encode()).hexdigest()[:16]}.npy"
+    f = work / "env" / f"{hashlib.sha1((key + ':v2').encode()).hexdigest()[:16]}.npy"
     if f.exists():
         return np.load(f)
     e = M.envelope(paths, cancel=ctx.cancel, on_progress=prog, duration=duration)

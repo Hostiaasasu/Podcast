@@ -85,8 +85,11 @@ def cmd_diagnostic(args) -> int:
         from .media import ffmpeg_exe, has_encoder
         lines.append(f"ffmpeg : {ffmpeg_exe()} (VideoToolbox H.264 : {'oui' if has_encoder('h264_videotoolbox') else 'non'}, "
                      f"HEVC : {'oui' if has_encoder('hevc_videotoolbox') else 'non'})")
+        from .audio.process import check_filters
+        check_filters()
+        lines.append("Filtres audio (phase 3) : tous présents")
     except Exception as e:  # noqa: BLE001
-        lines.append(f"ffmpeg : ERREUR — {e}")
+        lines.append(f"ffmpeg / filtres audio : PROBLÈME — {e}")
     try:
         from .recorder.backends import SoundDeviceBackend
         be = SoundDeviceBackend()

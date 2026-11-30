@@ -170,16 +170,19 @@ def run_ffmpeg(args: list[str], duration: float | None = None,
 
 
 # ------------------------------------------------------------------ audio
-def _mix_args(paths: list[str]) -> list[str]:
+def _mix_args(paths: list[str], post: str = "") -> list[str]:
     args: list[str] = []
     for p in paths:
         args += ["-i", str(p)]
     n = len(paths)
+    tail = f",{post}" if post else ""
     if n == 1:
+        if post:
+            return args + ["-filter_complex", f"[0:a:0]pan=mono|c0=c0{tail}[m]", "-map", "[m]"]
         return args + ["-map", "0:a:0", "-ac", "1"]
     w = "+".join(f"{1.0 / n:.6f}*c{i}" for i in range(n))
     ins = "".join(f"[{i}:a:0]" for i in range(n))
-    return args + ["-filter_complex", f"{ins}amerge=inputs={n},pan=mono|c0={w}[m]", "-map", "[m]"]
+    return args + ["-filter_complex", f"{ins}amerge=inputs={n},pan=mono|c0={w}{tail}[m]", "-map", "[m]"]
 
 
 def decode_pcm(paths: list[str] | str, sr: int, ss: float | None = None, t: float | None = None) -> np.ndarray:
@@ -203,14 +206,15 @@ def decode_pcm(paths: list[str] | str, sr: int, ss: float | None = None, t: floa
 
 
 def stream_blocks(paths: list[str] | str, sr: int = 8000, block_s: float = 60.0,
-                  cancel: threading.Event | None = None) -> Iterator[tuple[float, np.ndarray]]:
+                  cancel: threading.Event | None = None, hp_hz: float = 0.0) -> Iterator[tuple[float, np.ndarray]]:
     """Décode un fichier long par blocs (mémoire constante) : (t0, échantillons float32 mono)."""
     paths = [paths] if isinstance(paths, (str, Path)) else list(paths)
-    if len(paths) == 1:
+    hp = f"highpass=f={hp_hz:.0f}:poles=2" if hp_hz > 0 else ""
+    if len(paths) == 1 and not hp:
         cmd = [ffmpeg_exe(), "-hide_banner", "-nostdin", "-v", "error", "-i", str(paths[0]),
                "-vn", "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"]
     else:
-        cmd = [ffmpeg_exe(), "-hide_banner", "-nostdin", "-v", "error"] + _mix_args(paths) \
+        cmd = [ffmpeg_exe(), "-hide_banner", "-nostdin", "-v", "error"] + _mix_args(paths, hp) \
             + ["-ar", str(sr), "-f", "f32le", "-"]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     nbytes = int(block_s * sr) * 4
@@ -236,12 +240,14 @@ def stream_blocks(paths: list[str] | str, sr: int = 8000, block_s: float = 60.0,
 
 def envelope(paths: list[str] | str, hop_s: float = 0.01, sr: int = 8000,
              cancel: threading.Event | None = None,
-             on_progress: Callable[[float], None] | None = None, duration: float | None = None) -> np.ndarray:
-    """Énergie RMS par pas de `hop_s` (100 Hz par défaut) ; mémoire constante."""
+             on_progress: Callable[[float], None] | None = None, duration: float | None = None,
+             hp_hz: float = 120.0) -> np.ndarray:
+    """Énergie RMS par pas de `hop_s` (100 Hz) dans la bande de la voix (passe-haut `hp_hz`, pour que
+    grondements et ronflements ne faussent pas la détection de qui parle) ; mémoire constante."""
     hop = int(sr * hop_s)
     out: list[np.ndarray] = []
     carry = np.zeros(0, dtype=np.float32)
-    for t0, x in stream_blocks(paths, sr, 60.0, cancel):
+    for t0, x in stream_blocks(paths, sr, 60.0, cancel, hp_hz):
         x = np.concatenate([carry, x])
         n = len(x) // hop * hop
         carry = x[n:]

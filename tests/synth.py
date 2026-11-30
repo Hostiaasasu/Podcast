@@ -42,3 +42,24 @@ def write_wav16(path, x, sr=48000):
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
         w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def dialogue(seconds=60, sr=48000, seed=0, turn=4.0, pause=0.8, gain_b=0.35, bleed=0.1, noise=0.002, hum=0.003):
+    """Deux micros, deux voix en alternance. Renvoie (mic_a, mic_b, masque_a, masque_b)."""
+    rng = np.random.default_rng(seed)
+    n = int(seconds * sr)
+    va, vb = speech_like(seconds, sr, seed + 1), speech_like(seconds, sr, seed + 2)
+    ma, mb = np.zeros(n, bool), np.zeros(n, bool)
+    t, who = 0.5, 0
+    while t < seconds:
+        seg = turn + rng.uniform(-1, 1)
+        a, b = int(t * sr), min(n, int((t + seg) * sr))
+        (ma if who == 0 else mb)[a:b] = True
+        t += seg + pause
+        who ^= 1
+    a_dir, b_dir = va * ma, vb * mb
+    tt = np.arange(n) / sr
+    parasite = hum * np.sin(2 * np.pi * 50 * tt) + 0.02 * np.sin(2 * np.pi * 25 * tt)
+    mic_a = a_dir + bleed * b_dir * gain_b + parasite + noise * rng.standard_normal(n)
+    mic_b = gain_b * b_dir + bleed * a_dir + 0.5 * parasite + noise * rng.standard_normal(n)
+    return mic_a.astype(np.float32), mic_b.astype(np.float32), ma, mb

@@ -2,7 +2,7 @@
 
 Outil local pour Mac (Intel ou Apple Silicon) : enregistrer un podcast en qualité maximale, puis monter, sous-titrer et publier. Tout tourne sur ton Mac.
 
-> **État : phases 1 (enregistrement) et 2 (import, synchro, transcription).** Les suivantes (audio pro, rushs, multicam, clips, publication) arrivent ensuite.
+> **État : phases 1 (enregistrement), 2 (import, synchro, transcription) et 3 (audio pro).** Les suivantes (rushs, multicam, clips, publication) arrivent ensuite.
 
 ## Installer (une seule fois)
 
@@ -29,6 +29,15 @@ Les fichiers sont dans `~/PodStudio/<date>_<épisode>/recordings/take-001/` : un
 2. **Analyser :** crée des proxies légers, synchronise chaque caméra sur les micros (décalage **et** dérive), transcrit au mot, attribue chaque mot au micro qui parle. Annulable ; si ça s'arrête, relancer **reprend où ça s'était arrêté**.
 3. **Glossaire :** une ligne par terme (`Hostiaa`, `Airbnb = air b n b`). Corrige tout le texte, y compris les sous-titres.
 4. **Éditeur :** clique sur l'heure pour voir la vidéo à cet endroit, corrige une ligne, change le locuteur, « remplacer partout », export `.srt` / `.txt`.
+
+## Audio pro (page « Audio pro »)
+
+1. Choisis un **préréglage** (« Naturel », « Podcast pro », « Pièce difficile ») puis ajuste les curseurs si besoin. Tu peux enregistrer tes propres préréglages.
+2. **Écouter avant / après** : génère un extrait de 30 s, puis bascule entre « A · Brut » et « B · Traité » **au même volume**.
+3. **Traiter l'épisode** : filtre passe-haut, réduction de bruit, **anti-diaphonie** (un micro baisse quand l'autre domine), de-esser, EQ, compresseur léger, **équilibrage des voix**, mixage stéréo à **−16 LUFS** avec limiteur (pic réel ≤ −1 dB). Sortie : `audio/final.wav` (24 bits).
+4. **Musique** : intro, outro et fond (importés avec le type « Musique ») ; la musique **baisse toute seule quand on parle** et remonte dans les pauses.
+
+Conseil NT1 : ce sont des micros très sensibles à la pièce. Si la diaphonie reste forte à l'écoute, choisis « Pièce difficile », éloigne les micros l'un de l'autre et rapproche chacun de sa bouche.
 
 Une seule caméra sans micro séparé ? Importe juste la vidéo : son son est transcrit (mode « rush »).
 

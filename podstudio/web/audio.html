@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio · Audio pro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/audio.css">
+</head>
+<body>
+<header>
+  <h1>PodStudio</h1>
+  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio" class="on">Audio pro</a></nav>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> Épisode</h2>
+  <div class="row"><select id="project"></select></div>
+  <p id="mics" class="hint"></p>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span> Réglages de la voix</h2>
+  <div class="row wrap">
+    <select id="preset" style="flex:1"></select>
+    <button id="psave" class="secondary">Enregistrer comme préréglage…</button>
+    <button id="pdel" class="link hidden">supprimer</button>
+  </div>
+  <div id="sliders" class="sliders"></div>
+  <label class="chk"><input type="checkbox" id="balance"> Équilibrer le niveau des voix (un micro plus faible est remonté)</label>
+  <div id="pans" class="row wrap"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span> Écouter avant / après <span class="opt">même volume des deux côtés</span></h2>
+  <div class="row wrap">
+    <label class="hint">À partir de <input id="pstart" value="5:00" style="width:70px"></label>
+    <label class="hint">durée <select id="pdur" style="flex:0 0 auto"><option value="20">20 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
+    <button id="pgo" class="go">▶ Générer l'aperçu</button>
+  </div>
+  <div class="progress hidden" id="pprog"><div id="pbar"></div></div>
+  <p id="pmsg" class="hint"></p>
+  <div id="ab" class="hidden">
+    <div class="abbtns"><button id="bA" class="ab on">A · Brut</button><button id="bB" class="ab">B · Traité</button></div>
+    <audio id="aA" preload="auto"></audio><audio id="aB" preload="auto"></audio>
+    <input type="range" id="seek" min="0" max="100" value="0" style="width:100%">
+    <div class="row"><button id="play" class="secondary">▶ Lecture</button><span id="ptime" class="hint"></span></div>
+    <p class="hint">Astuce : lance la lecture puis bascule entre A et B sans interruption. Écoute surtout le souffle, la voix de l'autre micro dans les pauses, et les « s ».</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="n">4</span> Musique <span class="opt">facultatif</span></h2>
+  <p class="hint">Ajoute tes jingles/musiques dans la page « Importer &amp; transcrire » (type <b>Musique</b>), puis choisis-les ici. La musique baisse toute seule quand on parle.</p>
+  <div class="grid2">
+    <label>Intro / jingle <select id="m-intro"></select></label>
+    <label>Outro <select id="m-outro"></select></label>
+    <label>Musique de fond <select id="m-bed"></select></label>
+  </div>
+  <div id="msliders" class="sliders"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">5</span> Traiter l'épisode complet</h2>
+  <div class="row wrap">
+    <button id="go" class="big go">▶ Traiter l'épisode</button>
+    <button id="cancel" class="secondary hidden">Annuler</button>
+  </div>
+  <div class="progress hidden" id="prog"><div id="bar"></div></div>
+  <p id="jobmsg" class="hint"></p>
+  <div id="result"></div>
+</section>
+
+</main>
+<script src="/static/audio.js"></script>
+</body>
+</html>

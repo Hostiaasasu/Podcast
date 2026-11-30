@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import platform
+import re
 import subprocess
 import sys
 from contextlib import asynccontextmanager
@@ -25,6 +26,7 @@ from .hardware import choose_profile, describe, detect
 from .jobs import JobManager
 from .media import MediaError
 from .pipeline import glossary_path, load_glossary, run_pipeline
+from .audio import master as AM, process as AP
 
 WEB = Path(__file__).parent / "web"
 
@@ -97,6 +99,21 @@ class SpeakerIn(BaseModel):
     a: int
     b: int
     speaker: str
+
+
+class AudioIn(BaseModel):
+    settings: dict = {}
+
+
+class PreviewIn(BaseModel):
+    settings: dict = {}
+    start: float = 0.0
+    duration: float = 30.0
+
+
+class PresetIn(BaseModel):
+    name: str
+    settings: dict
 
 
 class ConfigIn(BaseModel):
@@ -498,6 +515,95 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
         if not f.exists():
             raise HTTPException(404, "Proxy pas encore généré : lance l'analyse.")
         return FileResponse(f, media_type="video/mp4")
+
+    # ------------------------------------------------------------------ phase 3 : audio pro
+    def _presets_file() -> Path:
+        from .config import home_dir
+        return home_dir() / "audio_presets.json"
+
+    def _user_presets() -> dict:
+        return T.load_json(_presets_file(), {}) or {}
+
+    @app.get("/api/audio/presets")
+    def audio_presets():
+        return {"builtin": AP.PRESETS, "user": _user_presets(), "defaults": AP.DEFAULTS, "limits": AP.LIMITS}
+
+    @app.put("/api/audio/presets")
+    def save_preset(body: PresetIn):
+        name = body.name.strip()
+        if not name or name in AP.PRESETS:
+            _err(ValueError("Choisis un autre nom (celui-ci est réservé ou vide)."))
+        from .util import atomic_write_json
+        try:
+            clean = AP.normalize_settings(body.settings)
+        except MediaError as e:
+            _err(e)
+        clean.pop("music", None)       # la musique dépend de l'épisode : pas dans un préréglage
+        clean.pop("pan", None)
+        u = _user_presets()
+        u[name] = clean
+        atomic_write_json(_presets_file(), u)
+        return {"ok": True}
+
+    @app.delete("/api/audio/presets/{name}")
+    def delete_preset(name: str):
+        from .util import atomic_write_json
+        u = _user_presets()
+        u.pop(name, None)
+        atomic_write_json(_presets_file(), u)
+        return {"ok": True}
+
+    @app.get("/api/projects/{pid}/audio")
+    def get_audio(pid: str):
+        try:
+            proj = app.state.store.load(pid)
+        except ProjectError as e:
+            _err(e, 404)
+        a = proj.get("audio", {})
+        adir = app.state.store.path(pid) / "audio"
+        files = sorted(f.name for f in adir.glob("*.*") if f.suffix in (".wav", ".m4a")) if adir.exists() else []
+        return {"settings": a.get("settings") or proj.get("audio_draft") or AP.normalize_settings(AP.PRESETS["Naturel (recommandé)"]),
+                "result": a.get("result"), "files": files,
+                "mics": [m for m in proj.get("media", []) if m["role"] == "mic"],
+                "music": [m for m in proj.get("media", []) if m["role"] == "music"]}
+
+    @app.post("/api/projects/{pid}/audio/process")
+    def process_audio(pid: str, body: AudioIn):
+        try:
+            clean = AP.normalize_settings(body.settings)
+            app.state.store.mutate(pid, lambda d: d.__setitem__("audio_draft", clean))
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        return app.state.jobs.submit(pid, "audio", lambda ctx: AM.run_audio(ctx, store, pid, clean),
+                                     "Traitement audio de l'épisode")
+
+    @app.post("/api/projects/{pid}/audio/preview")
+    def preview_audio(pid: str, body: PreviewIn):
+        try:
+            clean = AP.normalize_settings(body.settings)
+            app.state.store.mutate(pid, lambda d: d.__setitem__("audio_draft", clean))
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        return app.state.jobs.submit(pid, "preview", lambda ctx: AM.run_preview(ctx, store, pid, clean, body.start, body.duration),
+                                     "Aperçu avant / après")
+
+    @app.get("/api/projects/{pid}/audio/file/{name}")
+    def audio_file(pid: str, name: str):
+        if not re.fullmatch(r"[A-Za-z0-9_.\-]+\.(wav|m4a)", name):
+            raise HTTPException(404, "Fichier introuvable.")
+        try:
+            f = app.state.store.path(pid) / "audio" / name
+        except ProjectError as e:
+            _err(e, 404)
+        if not f.exists():
+            raise HTTPException(404, "Fichier introuvable : lance le traitement.")
+        return FileResponse(f, media_type="audio/wav" if f.suffix == ".wav" else "audio/mp4")
+
+    @app.get("/audio")
+    def audio_page():
+        return FileResponse(WEB / "audio.html")
 
     @app.get("/studio")
     def studio():
