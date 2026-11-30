@@ -64,7 +64,8 @@ def choose_profile(hw: Hardware) -> Profile:
     if hw.system == "Darwin" and hw.arch == "arm64":
         model = "large-v3-turbo" if hw.ram_gb >= 8 else "small"
         if hw.ram_gb < 16:
-            notes.append("RAM limitée : les traitements lourds tournent un par un.")
+            notes.append("8 Go de RAM : les traitements lourds tournent un par un. Ferme Chrome/Slack/Zoom "
+                         "pendant la transcription ; si la mémoire sature, l'outil bascule sur un modèle plus petit.")
         return Profile("apple-silicon", "mlx", model, True, True, 2 if hw.ram_gb >= 16 else 1, notes)
     # Intel (ou autre) : CPU uniquement
     strong = hw.cores >= 8 and hw.ram_gb >= 16

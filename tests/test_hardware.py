@@ -20,3 +20,9 @@ def test_intel_2016_gets_cpu_fallback():
 
 def test_low_ram_apple_silicon_is_serialised():
     assert choose_profile(hw(ram_gb=8.0)).parallel_jobs == 1
+
+
+def test_colleague_m1_8gb_is_apple_silicon_but_serialised():
+    p = choose_profile(hw(chip="Apple M1", ram_gb=8.0, cores=8, macos="14.7.6"))
+    assert p.whisper_backend == "mlx" and p.video_hw_hevc and p.parallel_jobs == 1
+    assert any("8 Go" in n for n in p.notes)
