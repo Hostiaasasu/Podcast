@@ -1,3 +1,4 @@
+from pathlib import Path
 """Audio synthétique « type parole » pour tester synchro et transcription."""
 import numpy as np
 
@@ -96,9 +97,11 @@ def make_rush_video(path, audio, mask, seconds, size=(1280, 720), fps=25, sway=3
     from podstudio import media
     w, h = size
     face = cv2.resize(data.astronaut(), (768, 768))
-    write_wav16(str(path) + ".wav", audio, sr)
+    import tempfile
+    tmpwav = Path(tempfile.mkdtemp()) / "rush-audio.wav"
+    write_wav16(str(tmpwav), audio, sr)
     cmd = [media.ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps),
-           "-i", "-", "-i", str(path) + ".wav", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+           "-i", "-", "-i", str(tmpwav), "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-shortest", str(path)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     bg = np.full((h, w, 3), 70, np.uint8)
@@ -115,3 +118,27 @@ def make_rush_video(path, audio, mask, seconds, size=(1280, 720), fps=25, sway=3
         p.stdin.write(f.tobytes())
     p.stdin.close()
     p.wait()
+
+
+def voice(intervals, total, sr=48000, seed=0):
+    """Une voix qui parle uniquement dans les intervalles donnés (secondes)."""
+    a = np.zeros(int(round(total * sr)), np.float32)
+    for i, (s, e) in enumerate(intervals):
+        i0, i1 = int(round(s * sr)), int(round(e * sr))
+        a[i0:i1] = talk((i1 - i0) / sr, sr, seed=seed + i)
+    return a
+
+
+def make_cam_video(path, audio, duration, color, speaking, off, sc, size=(640, 360), fps=25, sr=48000):
+    """Caméra synthétique : fond de couleur, carré blanc quand quelqu'un parle (en temps VRAI -> temps caméra)."""
+    import subprocess
+    import tempfile
+    from podstudio import media
+    tmpwav = Path(tempfile.mkdtemp()) / "cam-audio.wav"          # hors du dossier importé (sinon pris pour un micro)
+    write_wav16(str(tmpwav), audio, sr)
+    en = "+".join(f"between(t,{off + sc * s:.4f},{off + sc * e:.4f})" for s, e in speaking)
+    vf = f"drawbox=x=20:y=20:w=80:h=80:color=white:t=fill:enable='{en}'"
+    cmd = [media.ffmpeg_exe(), "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c={color}:s={size[0]}x{size[1]}:r={fps}:d={duration}",
+           "-i", str(tmpwav), "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "128k", "-shortest", str(path)]
+    subprocess.run(cmd, check=True)

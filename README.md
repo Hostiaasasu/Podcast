@@ -2,7 +2,7 @@
 
 Outil local pour Mac (Intel ou Apple Silicon) : enregistrer un podcast en qualité maximale, puis monter, sous-titrer et publier. Tout tourne sur ton Mac.
 
-> **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) et 4 (rush simple + habillage de marque).** Les suivantes (multicam, clips, pack de publication) arrivent ensuite.
+> **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) 4 (rush simple + habillage de marque) et 5 (montage multicaméra).** Les suivantes (clips, pack de publication) arrivent ensuite.
 
 ## Installer (une seule fois)
 
@@ -49,6 +49,17 @@ Dépose **une vidéo** (1 caméra, son de la caméra), clique **Analyser** (page
 
 **Deux moteurs de sous-titres :** *Rapide (ffmpeg)* pour tout, y compris 1 h de vidéo ; *Design animé (Remotion)* pour des clips courts (carte de titre, sous-titres animés) : très beau, mais ≈ 1 min de calcul pour 20 s de vidéo. Remotion est **gratuit jusqu'à 3 personnes** dans l'équipe.
 
+## Montage multicaméra (page « Multicam »)
+
+Pour un podcast filmé avec un **plan large** et un **plan serré par personne** (+ un micro par personne).
+1. Dans « Importer & transcrire », importe les micros et les caméras, puis **Analyser** : les caméras sont synchronisées sur les micros (décalage **et** dérive).
+2. Page « Multicam » : indique ce que filme chaque caméra (PodStudio devine d'après les noms de fichiers : « large », le prénom du micro…).
+3. **Générer le montage** : serré sur celui qui parle, plan large quand les deux parlent vraiment ensemble, petite respiration en plan large pendant un long monologue, durée minimale d'un plan (2 s), coupe juste *avant* la prise de parole, interjections (« mm ») ignorées, léger zoom sur les moments forts.
+4. **Valider** : frise des plans (une couleur par caméra), lecteur qui suit le montage, et outils pour changer la caméra d'un plan, le couper, le fusionner, décaler ses bornes, ou corriger un sous-titre.
+5. **Exporter** : MP4 (H.264 ou HEVC, jusqu'à 25 Mbit/s) + **EDL** (Premiere, DaVinci, Final Cut 7) + **FCPXML** (Final Cut, DaVinci) pour retoucher ailleurs. Les fichiers de caméras doivent rester à leur place.
+
+Limites : coupes franches (pas de fondu), 16:9 seulement (les formats verticaux = clips, phase 6), les zooms et sous-titres brûlés ne sont que dans le MP4.
+
 ## Publier
 Voir [`docs/PUBLICATION.md`](docs/PUBLICATION.md) : le plus simple est **Spotify for Creators** (gratuit, vidéo native, diffusion automatique vers Apple/Amazon/Deezer par RSS). Pas de publication directe en V1.
 
@@ -68,6 +79,7 @@ Une seule caméra sans micro séparé ? Importe juste la vidéo : son son est tr
 
 | « Synchro : échec » | Le son de la caméra est trop différent des micros. Fais le **bip de synchro** (activé par défaut) ou un clap net devant la caméra. |
 | « Design animé » indisponible | Node.js n'a pas pu s'installer : relance `install.sh`. Le moteur « Rapide (ffmpeg) » marche sans. |
+| « Caméra non synchronisée » | Le son de la caméra ressemble trop peu aux micros. Garde le **bip de synchro** (début + fin) et fais un **clap** devant les caméras, puis relance l'analyse. |
 | La transcription est lente / la mémoire sature | Ferme Chrome/Slack/Zoom pendant l'analyse (surtout avec 8 Go de RAM). |
 
 Autre souci ? Double-clique `diagnostic.command` et envoie le fichier `~/PodStudio-diagnostic.txt`.

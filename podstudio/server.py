@@ -29,6 +29,7 @@ from .pipeline import glossary_path, load_glossary, run_pipeline
 from .audio import master as AM, process as AP
 from . import brand as BR
 from .rush import render as RR
+from .multicam import director as MD, render as MR
 
 WEB = Path(__file__).parent / "web"
 
@@ -72,6 +73,7 @@ class TakeIn(BaseModel):
 class MediaPatch(BaseModel):
     label: str | None = None
     role: str | None = None
+    shot: dict | None = None        # rôle de caméra : {"kind": "wide"|"close"|"ignore", "speaker": "..."}
 
 
 class AnalyzeIn(BaseModel):
@@ -121,6 +123,11 @@ class PresetIn(BaseModel):
 class RushIn(BaseModel):
     media_id: str | None = None
     settings: dict = {}
+
+
+class ShotsIn(BaseModel):
+    shots: list[dict]
+    zooms: list[dict] | None = None
 
 
 class BrandIn(BaseModel):
@@ -368,10 +375,16 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
                         m["label"] = body.label.strip() or m["label"]
                     if body.role:
                         m["role"] = body.role
+                    if body.shot is not None:
+                        if body.shot.get("kind") not in ("wide", "close", "ignore", None):
+                            raise MediaError("Rôle de caméra inconnu.")
+                        m["shot"] = body.shot or None
         try:
             app.state.store.mutate(pid, work)
         except ProjectError as e:
             _err(e, 404)
+        except MediaError as e:
+            _err(e)
         return {"ok": True}
 
     @app.delete("/api/projects/{pid}/media/{mid}")
@@ -678,7 +691,7 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
 
     @app.get("/api/projects/{pid}/export-file/{name}")
     def export_file(pid: str, name: str):
-        if not re.fullmatch(r"[A-Za-z0-9_.\-]+\.(mp4|srt|txt)", name):
+        if not re.fullmatch(r"[A-Za-z0-9_.\-]+\.(mp4|srt|txt|edl|fcpxml)", name):
             raise HTTPException(404, "Fichier introuvable.")
         try:
             f = app.state.store.path(pid) / "exports" / name
@@ -687,6 +700,80 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
         if not f.exists():
             raise HTTPException(404, "Fichier introuvable : lance le rendu.")
         return FileResponse(f, media_type="video/mp4" if f.suffix == ".mp4" else "text/plain")
+
+    # ------------------------------------------------------------------ phase 5 : montage multicaméra
+    @app.get("/api/projects/{pid}/multicam")
+    def get_multicam(pid: str):
+        try:
+            proj = app.state.store.load(pid)
+        except ProjectError as e:
+            _err(e, 404)
+        mc = proj.get("multicam", {})
+        setup, used, todo = MR.camera_setup(proj)
+        guessed = MR.guess_roles([m for m in proj.get("media", []) if m["role"] == "camera"],
+                                 [m["label"] for m in proj.get("media", []) if m["role"] == "mic"])
+        sync = proj.get("sync", {})
+        work = app.state.store.work_dir(pid)
+        cams = []
+        for c in proj.get("media", []):
+            if c["role"] != "camera":
+                continue
+            sy = sync.get(c["id"], {})
+            cams.append({"id": c["id"], "label": c["label"], "name": c["name"], "duration": c["duration"],
+                         "shot": c.get("shot"), "guess": guessed.get(c["id"]),
+                         "sync": {"ok": bool(sy.get("ok")), "offset_s": sy.get("offset_s", 0.0), "scale": sy.get("scale", 1.0),
+                                  "drift_ppm": sy.get("drift_ppm", 0.0)},
+                         "proxy": (work / "proxies" / f"{c['id']}-{c['hash']}.mp4").exists()})
+        adir = app.state.store.path(pid) / "exports"
+        return {"cameras": cams, "speakers": [m["label"] for m in proj.get("media", []) if m["role"] == "mic"],
+                "setup": setup, "unassigned": [c["id"] for c in todo], "plan": mc.get("plan"),
+                "settings": mc.get("settings") or MR.normalize({}), "result": mc.get("result"),
+                "defaults": {"director": MD.DEFAULTS, "limits": {}},
+                "files": sorted(f.name for f in adir.glob("multicam*")) if adir.exists() else []}
+
+    @app.post("/api/projects/{pid}/multicam/plan")
+    async def multicam_plan(pid: str, body: AudioIn):
+        class _Ctx:
+            cancel = __import__("threading").Event()
+
+            def progress(self, p, m=None):
+                pass
+
+            def check(self):
+                pass
+        try:
+            return await run_in_threadpool(MR.plan_multicam, _Ctx(), app.state.store, pid, body.settings)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+
+    @app.put("/api/projects/{pid}/multicam/shots")
+    def multicam_shots(pid: str, body: ShotsIn):
+        try:
+            return MR.save_shots(app.state.store, pid, body.shots, body.zooms)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+
+    @app.post("/api/projects/{pid}/multicam/render")
+    def multicam_render(pid: str, body: AudioIn):
+        try:
+            app.state.store.path(pid)
+            clean = MR.normalize(body.settings)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        return app.state.jobs.submit(pid, "multicam", lambda ctx: MR.run_multicam(ctx, store, pid, clean),
+                                     "Montage multicaméra")
+
+    @app.post("/api/projects/{pid}/multicam/timeline")
+    def multicam_timeline(pid: str):
+        try:
+            return MR.export_timeline(app.state.store, pid)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+
+    @app.get("/multicam")
+    def multicam_page():
+        return FileResponse(WEB / "multicam.html")
 
     @app.get("/rush")
     def rush_page():

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio · Multicam</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/audio.css">
+<link rel="stylesheet" href="/static/rush.css">
+<link rel="stylesheet" href="/static/multicam.css">
+</head>
+<body>
+<header>
+  <h1>PodStudio</h1>
+  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam" class="on">Multicam</a></nav>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> Épisode et caméras</h2>
+  <div class="row"><select id="project"></select></div>
+  <div id="cams"></div>
+  <p class="hint">Indique pour chaque caméra ce qu'elle filme. Les micros (WAV) décident ensuite de qui est à l'image. Les caméras doivent être <b>synchronisées</b> (analyse de la page « Importer &amp; transcrire »).</p>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span> Réalisateur automatique</h2>
+  <div id="dsl" class="sliders"></div>
+  <div class="row wrap"><button id="plan" class="go">🎬 Générer le montage</button><span id="pstat" class="hint"></span></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span> Valider le montage</h2>
+  <div class="mcview">
+    <div class="stage" id="stage"><p class="hint" id="stagehint">Génère d'abord le montage.</p></div>
+    <div class="side">
+      <div id="shotinfo" class="hint">Clique sur un plan de la frise.</div>
+      <div id="tools" class="hidden">
+        <label class="hint">Caméra <select id="t-cam"></select></label>
+        <div class="row wrap">
+          <button id="t-split" class="secondary">✂ Couper ici</button>
+          <button id="t-merge" class="secondary">⇥ Fusionner avec le suivant</button>
+        </div>
+        <div class="row wrap hint">Début <button class="secondary sm" data-nudge="a:-0.5">−0,5</button><button class="secondary sm" data-nudge="a:0.5">+0,5</button>
+          · Fin <button class="secondary sm" data-nudge="b:-0.5">−0,5</button><button class="secondary sm" data-nudge="b:0.5">+0,5</button></div>
+        <div class="row"><button id="undo" class="link">annuler</button><span id="savemsg" class="hint"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="row"><button id="play" class="secondary">▶ Lecture</button><span id="ptime" class="hint"></span>
+    <span style="flex:1"></span><span class="hint">zoom frise</span><button class="secondary sm" id="zin">＋</button><button class="secondary sm" id="zout">−</button></div>
+  <div id="tl" class="tl"><div id="tlin"></div></div>
+  <div id="legend" class="hint"></div>
+  <h3>Sous-titres du plan sélectionné <span class="hint">(clique pour corriger)</span></h3>
+  <div id="subs"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">4</span> Exporter</h2>
+  <div class="grid2">
+    <label>Résolution <select id="resolution"><option value="1080p">1080p (1920×1080)</option><option value="720p">720p (1280×720)</option></select></label>
+    <label>Qualité <select id="quality"><option value="standard">Standard (12 Mbit/s)</option><option value="high" selected>Haute (20 Mbit/s)</option><option value="max">Maximale (25 Mbit/s, Spotify)</option></select></label>
+    <label>Codec <select id="codec"><option value="h264">H.264 (compatible partout)</option><option value="hevc">HEVC / H.265 (plus léger)</option></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="subsOn" checked> Sous-titres brûlés (aux couleurs de la marque)</label>
+  <div class="row wrap"><button id="go" class="big go">▶ Rendre MP4 + EDL + FCPXML</button><button id="tlonly" class="secondary">Mettre à jour EDL / FCPXML seulement</button><button id="cancel" class="secondary hidden">Annuler</button></div>
+  <div class="progress hidden" id="prog"><div id="bar"></div></div>
+  <p id="jobmsg" class="hint"></p>
+  <div id="result"></div>
+</section>
+
+</main>
+<script src="/static/multicam.js"></script>
+</body>
+</html>
