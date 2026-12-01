@@ -98,9 +98,9 @@ def test_ass_uses_brand_colors_font_and_safe_zone():
     b = validate(DEFAULT_BRAND)
     ass = S.build_ass(words, b, 1080, 1920)
     assert "PlayResX: 1080" in ass and "PlayResY: 1920" in ass
-    assert "&H0066D1FF" in ass                               # accent #FFD166 en BGR
+    assert "&H006E4FFF" in ass                               # accent Corail #FF4F6E en BGR
     assert ass.count("Dialogue:") == 5                       # un événement par mot (style « highlight »)
-    assert "Roboto Black" in ass
+    assert "Archivo" in ass
     assert f",{int(1920 * 0.20)},1" in ass                   # marge basse : zone sûre TikTok/Reels
     b["subtitles"]["style"] = "karaoke"
     assert "\\kf" in S.build_ass(words, validate(b), 1920, 1080)
@@ -227,7 +227,7 @@ def test_vertical_crop_follows_the_face(outputs):
 def test_brand_subtitles_are_burned_in(outputs):
     rep, *_ = outputs
     fr = probe_frames(rep["files"]["9:16"], 4, 540)
-    accent = np.array([0xFF, 0xD1, 0x66])
+    accent = np.array([0xFF, 0x4F, 0x6E])
     low = fr[:, int(fr.shape[1] * 0.6):, :, :]
     hits = (np.abs(low.astype(int) - accent).sum(axis=3) < 60).sum(axis=(1, 2))
     assert (hits > 150).sum() >= 8                                # du texte de la couleur de la marque, dans le tiers bas

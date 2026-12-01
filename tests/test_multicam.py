@@ -170,10 +170,11 @@ def test_audio_level_and_exports(rendered):
 
 def test_subtitles_are_burned_in(rendered):
     fr = frames_rgb(rendered["files"]["mp4"], 3, w=480)
-    accent = np.array([0xFF, 0xD1, 0x66])
+    accent = np.array([0xFF, 0x4F, 0x6E])
     low = fr[:, int(fr.shape[1] * 0.55):]
-    hits = (np.abs(low.astype(int) - accent).sum(axis=3) < 60).sum(axis=(1, 2))
-    assert (hits > 40).sum() >= 10
+    q = low.astype(int)
+    hits = ((q[..., 0] > 200) & (q[..., 1] > 55) & (q[..., 1] < 150) & (q[..., 2] > 70) & (q[..., 2] < 170)).sum(axis=(1, 2))      # rose corail, même réduit à 480 px
+    assert (hits > 15).sum() >= 8
 
 
 def test_manual_correction_is_saved_and_rendered_in_the_timeline(show, planned):

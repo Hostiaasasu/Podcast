@@ -13,8 +13,8 @@
 </head>
 <body>
 <header>
-  <h1>PodStudio</h1>
-  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a><a href="/clips">Clips</a><a href="/publish" class="on">Publier</a></nav>
+  <h1><img src="/brand-logo" alt="" onerror="this.remove()"><span>hosticast</span> <em>by hostiaa</em></h1>
+  <nav><a href="/">● Enregistrer</a><a href="/episode">Faire l'épisode</a><a href="/clips">Clips</a><a href="/publish" class=on>Publier</a><details class="more"><summary>Outils ▾</summary><div><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a></div></details></nav>
 </header>
 <div id="banner" class="banner hidden"></div>
 <main>
@@ -33,11 +33,13 @@
 
 <section class="card">
   <h2><span class="n">2</span> Titres, description, chapitres <span class="opt">à relire avant de publier</span></h2>
+  <details class="adv"><summary>Réglages avancés (méthode, modèle, contexte)</summary>
   <div class="grid2">
     <label>Méthode <select id="mode"><option value="claude">Claude (IA)</option><option value="heuristique">Sans IA (règles locales)</option></select></label>
     <label>Modèle <select id="model"></select></label>
   </div>
   <label class="hint" style="display:block;margin-top:6px">Contexte (facultatif) <input id="ctx" placeholder="ex. Podcast B2B sur la location courte durée ; invité : …" style="width:100%"></label>
+  </details>
   <div id="keyhint" class="hint"></div>
   <div class="row wrap" style="margin-top:8px"><button id="gen" class="go">✨ Rédiger les textes</button><span id="usage" class="hint"></span></div>
   <div class="progress hidden" id="gprog"><div id="gbar"></div></div>
@@ -63,11 +65,13 @@
 
 <section class="card">
   <h2><span class="n">3</span> Préparer le dossier <span class="opt">MP3 + chapitres, vidéo, pochette, vignette, textes</span></h2>
+  <details class="adv"><summary>Réglages avancés (vidéo, audio, WAV)</summary>
   <div class="grid2">
     <label>Vidéo à publier <select id="video"></select></label>
     <label>Audio du MP3 <select id="audio"><option value="auto">Automatique</option><option value="final">Audio pro (épisode complet)</option><option value="video">Piste audio de la vidéo</option></select></label>
   </div>
   <label class="chk"><input type="checkbox" id="wav" checked> Ajouter le WAV maître 24 bits (gros fichier)</label>
+  </details>
   <div id="srcinfo" class="hint"></div>
   <div class="row wrap"><button id="build" class="big go">📦 Préparer le dossier</button><button id="cancel" class="secondary hidden">Annuler</button></div>
   <div class="progress hidden" id="prog"><div id="bar"></div></div>

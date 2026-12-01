@@ -40,7 +40,7 @@ def test_remotion_engine_renders_animated_captions_and_title(tmp_path, monkeypat
     raw = subprocess.run([media.ffmpeg_exe(), "-v", "error", "-ss", "1.5", "-i", out, "-frames:v", "1", "-vf", "scale=270:-2",
                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
     fr = np.frombuffer(raw, np.uint8).reshape(-1, 480, 270, 3)[0]
-    prim = np.array([0xC8, 0x33, 0x3F])
+    prim = np.array([0xFF, 0x4F, 0x6E])
     assert (np.abs(fr[: int(480 * 0.3)].astype(int) - prim).sum(axis=2) < 60).sum() > 150      # carte de titre en haut
     assert abs(j["result"]["audio"]["lufs"] + 16) <= 0.4
 

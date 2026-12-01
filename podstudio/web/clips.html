@@ -13,8 +13,8 @@
 </head>
 <body>
 <header>
-  <h1>PodStudio</h1>
-  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a><a href="/clips">Clips</a><a href="/publish">Publier</a></nav>
+  <h1><img src="/brand-logo" alt="" onerror="this.remove()"><span>hosticast</span> <em>by hostiaa</em></h1>
+  <nav><a href="/">● Enregistrer</a><a href="/episode">Faire l'épisode</a><a href="/clips" class=on>Clips</a><a href="/publish">Publier</a><details class="more"><summary>Outils ▾</summary><div><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a></div></details></nav>
 </header>
 <div id="banner" class="banner hidden"></div>
 <main>
@@ -28,13 +28,16 @@
     <button id="testkey" class="secondary">Tester</button>
     <button id="clearkey" class="link hidden">retirer</button>
   </div>
+  <details class="adv"><summary>Modèle et confidentialité</summary>
   <div class="row wrap" style="margin-top:8px"><span class="hint">Modèle</span><select id="model" style="flex:1"></select></div>
   <p class="hint">Seul le <b>texte</b> de la transcription est envoyé à Anthropic (ni l'audio, ni la vidéo). La clé reste sur ton Mac (fichier privé) ; tu peux aussi la fournir par la variable <code>ANTHROPIC_API_KEY</code>. Crée une clé sur console.anthropic.com. Sans clé : mode « sans IA » (moins fin).</p>
+  </details>
 </section>
 
 <section class="card">
   <h2><span class="n">2</span> Trouver les moments forts</h2>
   <div class="row wrap"><select id="project" style="flex:1"></select></div>
+  <details class="adv"><summary>Réglages avancés (méthode, nombre, durées)</summary>
   <div class="grid2">
     <label>Méthode <select id="mode"><option value="claude">Claude (IA)</option><option value="heuristique">Sans IA (règles locales)</option></select></label>
     <label>Nombre de clips <input type="number" id="count" min="3" max="20"></label>
@@ -42,6 +45,7 @@
     <label>Durée max (s) <input type="number" id="maxs" min="15" max="90"></label>
   </div>
   <label class="hint" style="display:block;margin-top:6px">Contexte (facultatif) <input id="ctx" placeholder="ex. Podcast B2B sur la location courte durée ; public : conciergeries et hôtes" style="width:100%"></label>
+  </details>
   <div class="row wrap" style="margin-top:8px"><button id="find" class="go">✨ Trouver les moments forts</button><span id="usage" class="hint"></span></div>
   <div class="progress hidden" id="fprog"><div id="fbar"></div></div>
   <p id="fmsg" class="hint"></p>
@@ -62,12 +66,14 @@
 
 <section class="card">
   <h2><span class="n">4</span> Exporter les clips approuvés <span class="opt">9:16 · sous-titres animés · zone sûre</span></h2>
+  <details class="adv"><summary>Réglages avancés (habillage, qualité, volume, zoom)</summary>
   <div class="grid2">
     <label>Habillage <select id="engine"><option value="auto">Automatique (animé si disponible)</option><option value="remotion">Design animé (Remotion)</option><option value="ffmpeg">Rapide (ffmpeg)</option></select></label>
     <label>Qualité <select id="quality"><option value="standard">Standard</option><option value="high" selected>Haute</option><option value="max">Maximale</option></select></label>
     <label>Volume (LUFS) <input type="number" id="lufs" min="-20" max="-9" step="0.5" value="-14"></label>
     <label>Zoom d'emphase (%) <input type="number" id="zoom" min="0" max="15" value="6"></label>
   </div>
+  </details>
   <label class="chk"><input type="checkbox" id="subs" checked> Sous-titres</label>
   <label class="chk"><input type="checkbox" id="titlecard" checked> Titre en incrustation (moteur animé)</label>
   <div class="row wrap"><button id="go" class="big go">▶ Exporter</button><button id="cancel" class="secondary hidden">Annuler</button></div>

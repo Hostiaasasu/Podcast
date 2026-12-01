@@ -8,7 +8,7 @@
 .grid2 label{font-size:13px;color:var(--muted);display:grid;gap:4px}
 .abbtns{display:flex;gap:8px;margin:12px 0}
 button.ab{flex:1;padding:14px;font-size:16px;background:transparent;color:var(--fg);border:2px solid var(--line)}
-button.ab.on{border-color:var(--accent);background:var(--accent);color:#fff}
+button.ab.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
 .stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
 .stat.ok b{color:var(--ok)}.stat.bad b{color:var(--bad)}

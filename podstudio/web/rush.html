@@ -12,8 +12,8 @@
 </head>
 <body>
 <header>
-  <h1>PodStudio</h1>
-  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush" class="on">Rush</a><a href="/multicam">Multicam</a><a href="/clips">Clips</a><a href="/publish">Publier</a></nav>
+  <h1><img src="/brand-logo" alt="" onerror="this.remove()"><span>hosticast</span> <em>by hostiaa</em></h1>
+  <nav><a href="/">● Enregistrer</a><a href="/episode">Faire l'épisode</a><a href="/clips">Clips</a><a href="/publish">Publier</a><details class="more"><summary class=on>Outils ▾</summary><div><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush" class=on>Rush</a><a href="/multicam">Multicam</a></div></details></nav>
 </header>
 <div id="banner" class="banner hidden"></div>
 <main>
@@ -27,15 +27,19 @@
 
 <section class="card">
   <h2><span class="n">2</span> Coupes automatiques</h2>
+<details class="adv"><summary>Réglages avancés</summary>
   <div id="cutsl" class="sliders"></div>
   <label class="chk"><input type="checkbox" id="fill"> Supprimer les hésitations <input id="fillers" style="width:260px" title="mots à supprimer, séparés par des virgules"></label>
+</details>
   <div class="row wrap"><button id="plan" class="go">✂ Calculer les coupes</button><span id="pstat" class="hint"></span></div>
   <div id="removed"></div>
 </section>
 
 <section class="card">
   <h2><span class="n">3</span> Image, son et sous-titres</h2>
+<details class="adv"><summary>Réglages avancés</summary>
   <div id="othersl" class="sliders"></div>
+</details>
   <div class="grid2">
     <div><span class="hint">Formats</span><div class="row"><label class="chk"><input type="checkbox" id="f169" checked> 16:9 (YouTube, Spotify)</label><label class="chk"><input type="checkbox" id="f916" checked> 9:16 (Reels, TikTok, Shorts)</label></div></div>
     <label>Qualité <select id="quality"><option value="standard">Standard (12 Mbit/s)</option><option value="high" selected>Haute (20 Mbit/s)</option><option value="max">Maximale (25 Mbit/s, Spotify)</option></select></label>
@@ -53,6 +57,7 @@
 
 <section class="card">
   <h2><span class="n">4</span> Marque <span class="opt">réglée une fois, utilisée partout</span></h2>
+<details class="adv"><summary>Réglages avancés</summary>
   <div class="grid2">
     <label>Couleur principale <input type="color" id="b-primary"></label>
     <label>Couleur d'accent (mot actif) <input type="color" id="b-accent"></label>
@@ -62,11 +67,13 @@
     <label>Position <select id="b-pos"><option value="lower">Bas (zone sûre)</option><option value="middle">Milieu</option><option value="top">Haut</option></select></label>
     <label>Mots par ligne <input type="number" id="b-words" min="1" max="8"></label>
     <label>Taille du texte (% de la hauteur) <input type="number" id="b-size" min="2" max="9" step="0.2"></label>
-    <label>Police (.ttf / .otf) <span class="row"><input id="b-font" placeholder="Roboto Black (par défaut)" style="flex:1"><button id="pickfont" class="secondary">Choisir…</button></span></label>
+    <label>Police (.ttf / .otf) <span class="row"><input id="b-font" placeholder="Archivo ExtraBold (charte, par défaut)" style="flex:1"><button id="pickfont" class="secondary">Choisir…</button></span></label>
     <label>Logo (PNG transparent) <span class="row"><input id="b-logo" placeholder="aucun" style="flex:1"><button id="picklogo" class="secondary">Choisir…</button></span></label>
+    <label>Photo de fond des pochettes (JPG / PNG) <span class="row"><input id="b-photo" placeholder="aucune (fond Nuit)" style="flex:1"><button id="pickphoto" class="secondary">Choisir…</button></span></label>
   </div>
   <label class="chk"><input type="checkbox" id="b-upper"> Texte en MAJUSCULES</label>
   <div class="row"><button id="bsave" class="secondary">Enregistrer la marque</button><span id="bmsg" class="hint"></span></div>
+</details>
 </section>
 
 <section class="card">

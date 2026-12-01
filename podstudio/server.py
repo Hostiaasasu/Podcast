@@ -33,6 +33,7 @@ from .rush import render as RR
 from .multicam import director as MD, render as MR
 from .clips import render as CR, select as CSEL, service as CS
 from . import secrets as SECRETS
+from . import auto as AUTO
 from .publish import pack as PK, service as PS
 
 WEB = Path(__file__).parent / "web"
@@ -132,6 +133,10 @@ class RushIn(BaseModel):
 class ShotsIn(BaseModel):
     shots: list[dict]
     zooms: list[dict] | None = None
+
+
+class AutoIn(BaseModel):
+    options: dict = {}
 
 
 class FindClipsIn(BaseModel):
@@ -1016,6 +1021,46 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
     @app.get("/publish")
     def publish_page():
         return FileResponse(WEB / "publish.html")
+
+    # ------------------------------------------------------------------ « Faire l'épisode » (mode simple)
+    @app.get("/api/projects/{pid}/auto")
+    def get_auto(pid: str):
+        try:
+            proj = app.state.store.load(pid)
+        except ProjectError as e:
+            _err(e, 404)
+        a = proj.get("auto") or {}
+        clips = proj.get("clips") or {}
+        return {"plan": AUTO.plan_of(proj), "labels": AUTO.LABELS, "steps": a.get("steps") or {}, "ended": a.get("ended"),
+                "has_key": SECRETS.get_api_key()[0] is not None,
+                "clips": {"count": len(clips.get("items") or []), "approved": sum(1 for c in clips.get("items") or [] if c.get("status") == "approved")},
+                "has_texts": bool((proj.get("publication") or {}).get("texts")), "has_pack": bool((proj.get("publication") or {}).get("result")),
+                "name": proj.get("name", "")}
+
+    @app.post("/api/projects/{pid}/auto")
+    def run_auto(pid: str, body: AutoIn):
+        try:
+            proj = app.state.store.load(pid)
+            if not AUTO.plan_of(proj)["ready"]:
+                raise MediaError("Importe d'abord les fichiers de l'épisode (menu Outils → Importer & transcrire).")
+            tr = _transcriber()
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store, factory = app.state.store, _llm_factory()
+        return app.state.jobs.submit(pid, "auto", lambda ctx: AUTO.run_episode(ctx, store, pid, tr, factory, body.options),
+                                     "Faire l'épisode")
+
+    @app.get("/episode")
+    def episode_page():
+        return FileResponse(WEB / "episode.html")
+
+    @app.get("/brand-logo")
+    def brand_logo():
+        lg = BR.load_brand().get("logo")
+        if not lg or not Path(lg).is_file():
+            from fastapi import Response
+            return Response(status_code=204)             # pas de logo : l'en-tête n'affiche que le nom
+        return FileResponse(lg)
 
     @app.get("/clips")
     def clips_page():

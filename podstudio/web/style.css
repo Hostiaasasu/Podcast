@@ -1,23 +1,26 @@
-:root{--bg:#f5f6f8;--card:#fff;--fg:#1b1f24;--muted:#667085;--line:#e3e6ea;--accent:#2f5bea;--ok:#1f9d55;--warn:#e08a00;--bad:#d92d20;--meter-bg:#e8eaee}
-@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1c1f25;--fg:#e8eaed;--muted:#9aa3af;--line:#2c313a;--accent:#6b8cff;--meter-bg:#2a2e36}}
+@font-face{font-family:"Archivo";src:url(/static/fonts/Archivo-VF.ttf) format("truetype");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(/static/fonts/InstrumentSerif-Italic.ttf) format("truetype");font-style:italic;font-display:swap}
+/* Charte Hosticast V2 : Nuit #17102E · Corail #FF4F6E (accent unique) · Encre #2B1E4F · Crème #FFF6EF */
+:root{--bg:#FFF6EF;--card:#fff;--fg:#2B1E4F;--muted:#6B6285;--line:#EADFD6;--accent:#FF4F6E;--on-accent:#17102E;--ok:#1f9d55;--warn:#e08a00;--bad:#d92d20;--meter-bg:#F1E7DE;--nuit:#17102E}
+@media (prefers-color-scheme:dark){:root{--bg:#17102E;--card:#211848;--fg:#FFF6EF;--muted:#B5A9D0;--line:#3A2D63;--accent:#FF4F6E;--meter-bg:#2E2457}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:16px 16px 4px;max-width:880px;margin:auto}
-h1{margin:0;font-size:22px}.phase{color:var(--muted)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding:18px 16px 6px;max-width:880px;margin:auto}
+h1{margin:0;font-size:26px;font-weight:850;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px;text-transform:lowercase}h1 img{height:26px;align-self:center}h1 em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;font-size:21px;color:var(--accent);letter-spacing:0;text-transform:none}.phase{color:var(--muted)}
 main{max-width:880px;margin:auto;padding:8px 16px 48px;display:grid;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-h2{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{margin:0 0 12px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
 h3{margin:18px 0 8px;font-size:14px;color:var(--muted)}
-.n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px}
+.n{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:900;font-stretch:125%}
 .opt{font-weight:400;color:var(--muted);font-size:13px}
 .row{display:flex;gap:8px;align-items:center}.row.wrap{flex-wrap:wrap}
-select,input[type=text],input:not([type]){padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;min-width:0}
+select,input[type=text],input:not([type]){padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font:inherit;min-width:0}
 select{flex:1}#newname{flex:2}
-button{font:inherit;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:8px 14px;cursor:pointer}
-button.secondary{background:transparent;color:var(--accent)}
-button.link{background:none;border:none;color:var(--accent);padding:2px 4px;text-decoration:underline}
+button{font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);padding:9px 16px;cursor:pointer}button:hover:not(:disabled){filter:brightness(1.06)}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.secondary{background:transparent;color:var(--fg);border-color:var(--accent)}
+button.link{background:none;border:none;color:var(--fg);font-weight:600;padding:2px 4px;text-decoration:underline;text-decoration-color:var(--accent)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button.big{font-size:17px;padding:12px 22px;background:var(--bad);border-color:var(--bad)}
+button.big{font-size:17px;padding:13px 24px;font-weight:800}
 button.big.stop{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 button.done{border-color:var(--ok);color:var(--ok)}
 .hint{color:var(--muted);font-size:13px;margin:8px 0 0}
@@ -47,3 +50,22 @@ code{background:var(--meter-bg);padding:1px 6px;border-radius:5px;font-size:12px
 .verdict.ok{border-color:var(--ok)}.verdict.warn{border-color:var(--warn)}.verdict.bad{border-color:var(--bad)}
 .verdict ul{margin:4px 0 0 18px;padding:0}
 .verdict .m-ok::marker{color:var(--ok)}.verdict .m-warn::marker{color:var(--warn)}.verdict .m-bad::marker{color:var(--bad)}
+
+nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+nav a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px}
+nav a:hover{color:var(--fg)}
+nav a.on{background:var(--nuit);color:#fff}
+@media(prefers-color-scheme:dark){nav a.on{background:var(--accent);color:var(--on-accent)}}
+nav .more{position:relative}
+nav .more summary{list-style:none;cursor:pointer;color:var(--muted);padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px}
+nav .more summary::-webkit-details-marker{display:none}
+nav .more[open] summary{background:var(--meter-bg);color:var(--fg)}
+nav .more div{position:absolute;right:0;top:36px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;min-width:190px;box-shadow:0 8px 24px rgba(23,16,46,.18)}
+nav .more div a{border-radius:8px}
+details.adv{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+details.adv>summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--muted);list-style:none}
+details.adv>summary::before{content:"＋ "}details.adv[open]>summary::before{content:"－ "}
+details.adv>summary::-webkit-details-marker{display:none}
+a{color:var(--fg);font-weight:600;text-decoration-color:var(--accent);text-underline-offset:2px}
+nav a,.btn,.todo a.item,.files a{text-decoration:none}
+nav .more[open] div{display:grid}

@@ -86,12 +86,12 @@ def test_timemap_cuts():
 
 def test_cover_and_thumbnail(tmp_path):
     from PIL import Image
-    brand = {"colors": {"primary": "#C8333F", "text": "#FFFFFF", "accent": "#FFD166", "dark": "#1B1F24"}, "font_file": "", "logo": ""}
+    brand = {"colors": {"primary": "#FF4F6E", "text": "#FFFFFF", "accent": "#FF4F6E", "dark": "#17102E"}, "font_file": "", "logo": ""}
     title = "Pourquoi 90 % des hôtes baissent leurs prix trop tôt et perdent des milliers d'euros"
     c = images.make_card(brand, title, "Le Podcast", "Épisode 12", (3000, 3000), tmp_path / "c.jpg")
     t = images.make_card(brand, title, "Le Podcast", "Épisode 12", (1280, 720), tmp_path / "t.jpg", max_bytes=1_900_000)
     assert Image.open(c).size == (3000, 3000) and Image.open(t).size == (1280, 720) and t.stat().st_size < 2_000_000
-    assert all(abs(a - b) <= 3 for a, b in zip(Image.open(c).convert("RGB").getpixel((10, 1500)), (27, 31, 36)))      # fond de la marque (JPEG : ±3)
+    assert all(abs(a - b) <= 3 for a, b in zip(Image.open(c).convert("RGB").getpixel((10, 1500)), (23, 16, 46)))      # fond de la marque (JPEG : ±3)
     # le texte est bien dessiné (la zone du titre contient du blanc)
     box = Image.open(c).convert("RGB").crop((240, 600, 2760, 1440))
     assert max(box.getdata(), key=lambda p: sum(p))[0] > 240

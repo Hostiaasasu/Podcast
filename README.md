@@ -15,6 +15,10 @@ Outil local pour Mac (Intel ou Apple Silicon) : enregistrer un podcast en qualit
 3. ffmpeg est embarqué : pas besoin de Homebrew.
 
 ## Utiliser
+**Le plus simple : page « Faire l'épisode ».** Importe les fichiers de l'épisode (menu Outils → Importer & transcrire), puis un seul bouton enchaîne la synchro, la transcription, le son pro, le montage vidéo, les moments forts et les textes. À la fin, 2 minutes de relecture (clips, titres, description) puis « Publier ». Les pages détaillées (Rush, Multicam, Audio pro…) restent dans le menu **Outils** pour corriger un point précis ; leurs réglages fins sont repliés sous « Réglages avancés ».
+
+**Charte Hosticast V2 :** l'interface et tout ce qui sort (sous-titres, clips, pochette, vignette) utilisent Nuit `#17102E`, Corail `#FF4F6E`, Archivo et Instrument Serif (polices libres, incluses). Pour ajouter le **logo** (PNG blanc transparent) et une **photo de fond** des pochettes : Outils → Rush → carte « Marque » → Choisir… puis Enregistrer. Le logo apparaît alors aussi en haut de chaque page.
+
 
 1. Branche la carte son, **allume le bouton 48V** (micros à condensateur type Rode NT1).
 2. Double-clique sur **`Lancer.command`**. Le navigateur s'ouvre.

@@ -11,8 +11,8 @@
 </head>
 <body>
 <header>
-  <h1>PodStudio</h1>
-  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio" class="on">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a><a href="/clips">Clips</a><a href="/publish">Publier</a></nav>
+  <h1><img src="/brand-logo" alt="" onerror="this.remove()"><span>hosticast</span> <em>by hostiaa</em></h1>
+  <nav><a href="/">● Enregistrer</a><a href="/episode">Faire l'épisode</a><a href="/clips">Clips</a><a href="/publish">Publier</a><details class="more"><summary class=on>Outils ▾</summary><div><a href="/studio">Importer &amp; transcrire</a><a href="/audio" class=on>Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a></div></details></nav>
 </header>
 <div id="banner" class="banner hidden"></div>
 <main>
@@ -30,9 +30,11 @@
     <button id="psave" class="secondary">Enregistrer comme préréglage…</button>
     <button id="pdel" class="link hidden">supprimer</button>
   </div>
+<details class="adv"><summary>Réglages avancés</summary>
   <div id="sliders" class="sliders"></div>
   <label class="chk"><input type="checkbox" id="balance"> Équilibrer le niveau des voix (un micro plus faible est remonté)</label>
   <div id="pans" class="row wrap"></div>
+</details>
 </section>
 
 <section class="card">

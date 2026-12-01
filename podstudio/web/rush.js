@@ -95,17 +95,17 @@ async function loadBrand() {
   const b = (await api("/api/brand")).brand; S.brand = b;
   $("b-primary").value = b.colors.primary; $("b-accent").value = b.colors.accent; $("b-text").value = b.colors.text; $("b-dark").value = b.colors.dark;
   $("b-style").value = b.subtitles.style; $("b-pos").value = b.subtitles.position; $("b-words").value = b.subtitles.max_words; $("b-size").value = b.subtitles.size_pct;
-  $("b-upper").checked = b.subtitles.uppercase; $("b-font").value = b.font_file || ""; $("b-logo").value = b.logo || "";
+  $("b-upper").checked = b.subtitles.uppercase; $("b-font").value = b.font_file || ""; $("b-logo").value = b.logo || ""; $("b-photo").value = b.cover_photo || "";
 }
 $("bsave").onclick = async () => {
   const b = JSON.parse(JSON.stringify(S.brand));
   b.colors = { primary: $("b-primary").value, accent: $("b-accent").value, text: $("b-text").value, dark: $("b-dark").value };
   Object.assign(b.subtitles, { style: $("b-style").value, position: $("b-pos").value, max_words: +$("b-words").value, size_pct: +$("b-size").value, uppercase: $("b-upper").checked });
-  b.font_file = $("b-font").value.trim(); b.logo = $("b-logo").value.trim();
+  b.font_file = $("b-font").value.trim(); b.logo = $("b-logo").value.trim(); b.cover_photo = $("b-photo").value.trim();
   try { await api("/api/brand", "PUT", { brand: b }); $("bmsg").textContent = "Marque enregistrée ✓"; await loadBrand(); } catch (e) { fail(e); }
 };
 const pick = (kind, el) => api("/api/pick-file?kind=" + kind, "POST").then((r) => r.path && ($(el).value = r.path)).catch(fail);
-$("pickfont").onclick = () => pick("font", "b-font"); $("picklogo").onclick = () => pick("logo", "b-logo");
+$("pickfont").onclick = () => pick("font", "b-font"); $("picklogo").onclick = () => pick("logo", "b-logo"); $("pickphoto").onclick = () => pick("logo", "b-photo");
 
 /* ---------- actions ---------- */
 $("project").onchange = () => { S.pid = $("project").value || null; store("project", S.pid); loadRush(); };

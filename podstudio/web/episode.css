@@ -1,0 +1,11 @@
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.steps .ic{width:22px;text-align:center;font-weight:800}
+.steps li.done .ic{color:var(--ok)}.steps li.failed{border-color:var(--bad)}.steps li.failed .ic{color:var(--bad)}
+.steps li.running{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.steps li small{display:block;color:var(--muted);font-size:12.5px}
+.todo{display:grid;gap:10px}
+.todo a.item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}
+.todo a.item:hover{border-color:var(--accent)}
+.todo a.item b{display:block}.todo a.item span{color:var(--muted);font-size:13px}
+.todo a.item .go{font-weight:800;white-space:nowrap}

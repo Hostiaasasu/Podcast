@@ -11,11 +11,18 @@ from .media import MediaError
 from .transcript import load_json
 from .util import atomic_write_json
 
+ASSETS = Path(__file__).parent / "assets"
+DEFAULT_FONT = ASSETS / "fonts" / "Archivo-ExtraBold.ttf"
+
+# Charte Hosticast V2 : Nuit (fonds), Corail (accent), Encre (texte), Crème (clair). UN seul accent par visuel : Corail OU Signal.
 DEFAULT_BRAND: dict = {
-    "name": "",
-    "colors": {"primary": "#C8333F", "text": "#FFFFFF", "accent": "#FFD166", "dark": "#1B1F24"},
-    "font": "Roboto",            # nom affiché
-    "font_file": "",             # chemin d'une police .ttf/.otf (sinon Roboto Black embarquée)
+    "name": "hosticast",
+    "colors": {"primary": "#FF4F6E", "text": "#FFFFFF", "accent": "#FF4F6E", "dark": "#17102E",
+               "ink": "#2B1E4F", "cream": "#FFF6EF", "signal": "#FF6A1A"},
+    "font": "Archivo",           # nom affiché
+    "font_file": "",             # chemin d'une police .ttf/.otf (sinon Archivo ExtraBold embarquée)
+    "byline": "by hostiaa",       # signature en Instrument Serif italique (pochettes)
+    "cover_photo": "",           # photo de fond des pochettes / vignettes (charte : « photo d'abord »)
     "logo": "",                  # PNG transparent (facultatif)
     "logo_position": "top-right",
     "subtitles": {
@@ -71,7 +78,7 @@ def save_brand(b: dict) -> dict:
     b = validate(b)
     bdir = home_dir() / "brand"
     bdir.mkdir(parents=True, exist_ok=True)
-    for key in ("font_file", "logo"):          # on garde une copie : le fichier d'origine peut bouger
+    for key in ("font_file", "logo", "cover_photo"):          # on garde une copie : le fichier d'origine peut bouger
         p = b.get(key)
         if p and Path(p).is_file() and Path(p).parent != bdir:
             dst = bdir / (key + Path(p).suffix.lower())
@@ -83,14 +90,22 @@ def save_brand(b: dict) -> dict:
     return b
 
 
+def font_file(b: dict) -> Path:
+    """Police de la marque : celle choisie, sinon Archivo ExtraBold (charte Hosticast), embarquée."""
+    if b.get("font_file") and Path(b["font_file"]).is_file():
+        return Path(b["font_file"])
+    return DEFAULT_FONT
+
+
+def asset_font(name: str) -> Path:
+    """Police embarquée de la charte : Archivo-Light, Archivo-ExtraBold, Archivo-ExpandedBlack, InstrumentSerif-Italic."""
+    return ASSETS / "fonts" / f"{name}.ttf"
+
+
 def font_assets(b: dict) -> tuple[Path, str]:
     """(dossier de polices, nom de famille) à donner à libass."""
-    if b.get("font_file") and Path(b["font_file"]).is_file():
-        f = Path(b["font_file"])
-    else:
-        import font_roboto
-        f = Path(font_roboto.__file__).parent / "files" / "Roboto-Black.ttf"
-    family = b.get("font") or "Roboto"
+    f = font_file(b)
+    family = b.get("font") or "Archivo"
     try:
         from fontTools.ttLib import TTFont
         name = TTFont(str(f))["name"]

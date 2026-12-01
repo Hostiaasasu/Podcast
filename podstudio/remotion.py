@@ -72,9 +72,9 @@ def render_clip(cut_video: Path, words: list[dict], brand: dict, title: dict | N
              "durationInFrames": max(1, int(round(duration_s * fps))), "words": words, "title": title or None,
              "keywords": [k.lower() for k in (keywords or [])],
              "fontFile": None, "logo": None, "logoPosition": brand.get("logo_position", "top-right"),
-             "brand": {"colors": brand["colors"], "font": brand.get("font", "Roboto"), "subtitles": brand["subtitles"]}}
-    fdir, _ = font_assets(brand)
-    ff = Path(brand["font_file"]) if brand.get("font_file") and Path(brand["font_file"]).is_file() else fdir / "Roboto-Black.ttf"
+             "brand": {"colors": brand["colors"], "font": brand.get("font", "Archivo"), "subtitles": brand["subtitles"]}}
+    from .brand import font_file
+    ff = font_file(brand)
     shutil.copyfile(ff, pub / ("brand-font" + ff.suffix.lower()))
     props["fontFile"] = "brand-font" + ff.suffix.lower()
     if brand.get("logo") and Path(brand["logo"]).is_file():

@@ -13,8 +13,8 @@
 </head>
 <body>
 <header>
-  <h1>PodStudio</h1>
-  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam" class="on">Multicam</a><a href="/clips">Clips</a><a href="/publish">Publier</a></nav>
+  <h1><img src="/brand-logo" alt="" onerror="this.remove()"><span>hosticast</span> <em>by hostiaa</em></h1>
+  <nav><a href="/">● Enregistrer</a><a href="/episode">Faire l'épisode</a><a href="/clips">Clips</a><a href="/publish">Publier</a><details class="more"><summary class=on>Outils ▾</summary><div><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam" class=on>Multicam</a></div></details></nav>
 </header>
 <div id="banner" class="banner hidden"></div>
 <main>
@@ -28,7 +28,9 @@
 
 <section class="card">
   <h2><span class="n">2</span> Réalisateur automatique</h2>
+<details class="adv"><summary>Réglages avancés</summary>
   <div id="dsl" class="sliders"></div>
+</details>
   <div class="row wrap"><button id="plan" class="go">🎬 Générer le montage</button><span id="pstat" class="hint"></span></div>
 </section>
 
@@ -60,11 +62,13 @@
 
 <section class="card">
   <h2><span class="n">4</span> Exporter</h2>
+<details class="adv"><summary>Réglages avancés</summary>
   <div class="grid2">
     <label>Résolution <select id="resolution"><option value="1080p">1080p (1920×1080)</option><option value="720p">720p (1280×720)</option></select></label>
     <label>Qualité <select id="quality"><option value="standard">Standard (12 Mbit/s)</option><option value="high" selected>Haute (20 Mbit/s)</option><option value="max">Maximale (25 Mbit/s, Spotify)</option></select></label>
     <label>Codec <select id="codec"><option value="h264">H.264 (compatible partout)</option><option value="hevc">HEVC / H.265 (plus léger)</option></select></label>
   </div>
+</details>
   <label class="chk"><input type="checkbox" id="subsOn" checked> Sous-titres brûlés (aux couleurs de la marque)</label>
   <div class="row wrap"><button id="go" class="big go">▶ Rendre MP4 + EDL + FCPXML</button><button id="tlonly" class="secondary">Mettre à jour EDL / FCPXML seulement</button><button id="cancel" class="secondary hidden">Annuler</button></div>
   <div class="progress hidden" id="prog"><div id="bar"></div></div>

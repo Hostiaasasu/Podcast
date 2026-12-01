@@ -7,7 +7,7 @@ const defaults = {
   words: [], keywords: [], title: null, fontFile: null, logo: null, logoPosition: 'top-right',
   brand: {
     colors: {primary: '#C8333F', text: '#FFFFFF', accent: '#FFD166', dark: '#1B1F24'},
-    font: 'Roboto',
+    font: 'Archivo',
     subtitles: {style: 'box', max_words: 4, uppercase: false, size_pct: 4.4, position: 'lower', highlight: 'accent', outline: true},
   },
 };

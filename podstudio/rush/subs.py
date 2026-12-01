@@ -92,8 +92,8 @@ def write_subs(words: list[dict], brand: dict, width: int, height: int, workdir:
     from ..brand import brand_path  # noqa: F401
     fdir = workdir / "fonts"
     fdir.mkdir(exist_ok=True)
-    src_file = Path(brand["font_file"]) if brand.get("font_file") and Path(brand["font_file"]).is_file() \
-        else fonts_src / "Roboto-Black.ttf"
+    from ..brand import font_file
+    src_file = font_file(brand)
     shutil.copyfile(src_file, fdir / ("brand" + src_file.suffix.lower()))
     ass = workdir / f"{name}.ass"
     ass.write_text(build_ass(words, brand, width, height), encoding="utf-8")
