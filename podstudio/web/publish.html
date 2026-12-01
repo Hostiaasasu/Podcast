@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio · Publier</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/audio.css">
+<link rel="stylesheet" href="/static/rush.css">
+<link rel="stylesheet" href="/static/publish.css">
+</head>
+<body>
+<header>
+  <h1>PodStudio</h1>
+  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a><a href="/clips">Clips</a><a href="/publish" class="on">Publier</a></nav>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> L'épisode</h2>
+  <div class="row wrap"><select id="project" style="flex:1"></select></div>
+  <div class="grid2">
+    <label>Nom du podcast <input id="show" placeholder="ex. Le Podcast Hostiaa"></label>
+    <label>N° d'épisode <input id="episode" placeholder="ex. 12"></label>
+    <label>Auteur / animateur <input id="author" placeholder="ex. Hostiaa"></label>
+    <label>Langue des textes <input id="language" value="français"></label>
+  </div>
+  <label class="hint" style="display:block;margin-top:6px">Liens à ajouter dans les descriptions (site, réseaux, invité…) <textarea id="links" rows="2" placeholder="Un lien par ligne. PodStudio n'invente jamais de lien : il n'ajoute que ce que tu écris ici." style="width:100%"></textarea></label>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span> Titres, description, chapitres <span class="opt">à relire avant de publier</span></h2>
+  <div class="grid2">
+    <label>Méthode <select id="mode"><option value="claude">Claude (IA)</option><option value="heuristique">Sans IA (règles locales)</option></select></label>
+    <label>Modèle <select id="model"></select></label>
+  </div>
+  <label class="hint" style="display:block;margin-top:6px">Contexte (facultatif) <input id="ctx" placeholder="ex. Podcast B2B sur la location courte durée ; invité : …" style="width:100%"></label>
+  <div id="keyhint" class="hint"></div>
+  <div class="row wrap" style="margin-top:8px"><button id="gen" class="go">✨ Rédiger les textes</button><span id="usage" class="hint"></span></div>
+  <div class="progress hidden" id="gprog"><div id="gbar"></div></div>
+  <p id="gmsg" class="hint"></p>
+
+  <div id="editor" class="hidden">
+    <h3>Titre <span class="hint">choisis (●) et corrige</span></h3>
+    <div id="titles"></div>
+    <h3>Description</h3>
+    <textarea id="desc" rows="7" style="width:100%"></textarea>
+    <h3>Chapitres <span class="hint">minute de l'enregistrement · titre</span></h3>
+    <div id="chapters"></div>
+    <button id="addch" class="secondary sm">+ chapitre</button>
+    <h3>Points clés (notes d'épisode) <span class="hint">un par ligne</span></h3>
+    <textarea id="notes" rows="6" style="width:100%"></textarea>
+    <h3>Hashtags <span class="hint">séparés par des espaces</span></h3>
+    <input id="tags" style="width:100%">
+    <h3>Citation <span class="hint">recopiée mot pour mot de l'épisode</span></h3>
+    <textarea id="quote" rows="2" style="width:100%"></textarea>
+    <div id="saved" class="hint"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span> Préparer le dossier <span class="opt">MP3 + chapitres, vidéo, pochette, vignette, textes</span></h2>
+  <div class="grid2">
+    <label>Vidéo à publier <select id="video"></select></label>
+    <label>Audio du MP3 <select id="audio"><option value="auto">Automatique</option><option value="final">Audio pro (épisode complet)</option><option value="video">Piste audio de la vidéo</option></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="wav" checked> Ajouter le WAV maître 24 bits (gros fichier)</label>
+  <div id="srcinfo" class="hint"></div>
+  <div class="row wrap"><button id="build" class="big go">📦 Préparer le dossier</button><button id="cancel" class="secondary hidden">Annuler</button></div>
+  <div class="progress hidden" id="prog"><div id="bar"></div></div>
+  <p id="jobmsg" class="hint"></p>
+  <div id="result" class="hidden">
+    <div id="warns"></div>
+    <div class="row wrap"><button id="reveal" class="secondary">📁 Ouvrir le dossier</button>
+      <a class="btn secondary" href="https://creators.spotify.com" target="_blank" rel="noopener">Ouvrir Spotify for Creators ↗</a>
+      <a class="btn secondary" href="https://studio.youtube.com" target="_blank" rel="noopener">Ouvrir YouTube Studio ↗</a></div>
+    <div id="files" class="files"></div>
+    <div class="grid2"><div><h3>YouTube</h3><pre id="yt"></pre><button class="secondary sm" data-copy="yt">Copier</button></div>
+    <div><h3>Spotify</h3><pre id="sp"></pre><button class="secondary sm" data-copy="sp">Copier</button></div></div>
+  </div>
+</section>
+
+</main>
+<script src="/static/publish.js"></script>
+</body>
+</html>

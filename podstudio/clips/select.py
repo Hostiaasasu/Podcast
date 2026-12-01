@@ -107,14 +107,15 @@ class ClaudeSelector:
             kw["http_client"] = http_client
         self.client = anthropic.Anthropic(**kw)
 
-    def _call(self, system: str, user: str, use_fallbacks: bool = True, use_schema: bool = True):
-        kw: dict = {"model": self.model, "max_tokens": 16000, "system": system,
+    def _call(self, system: str, user: str, use_fallbacks: bool = True, use_schema: bool = True, schema: dict | None = None,
+              max_tokens: int = 16000):
+        kw: dict = {"model": self.model, "max_tokens": max_tokens, "system": system,
                     "messages": [{"role": "user", "content": user}]}
         out_cfg: dict = {}
         if self.model in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"):
             out_cfg["effort"] = "high"
         if use_schema:
-            out_cfg["format"] = {"type": "json_schema", "schema": SCHEMA}
+            out_cfg["format"] = {"type": "json_schema", "schema": schema or SCHEMA}
         if out_cfg:
             kw["output_config"] = out_cfg
         if use_fallbacks and self.model == "claude-opus-5-5":
@@ -122,13 +123,13 @@ class ClaudeSelector:
             return self.client.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kw)
         return self.client.messages.create(**kw)
 
-    def request(self, system: str, user: str):
+    def request(self, system: str, user: str, schema: dict | None = None, max_tokens: int = 16000):
         import anthropic
         attempts = [(True, True), (False, True), (False, False)]
         last: Exception | None = None
         for use_fb, use_schema in attempts:
             try:
-                return self._call(system, user, use_fb, use_schema)
+                return self._call(system, user, use_fb, use_schema, schema, max_tokens)
             except anthropic.BadRequestError as e:
                 msg = str(getattr(e, "message", e)).lower()
                 # une option récente refusée : on retente sans elle (la normalisation locale garantit le résultat)

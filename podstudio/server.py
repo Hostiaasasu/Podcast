@@ -33,6 +33,7 @@ from .rush import render as RR
 from .multicam import director as MD, render as MR
 from .clips import render as CR, select as CSEL, service as CS
 from . import secrets as SECRETS
+from .publish import pack as PK, service as PS
 
 WEB = Path(__file__).parent / "web"
 
@@ -135,6 +136,16 @@ class ShotsIn(BaseModel):
 
 class FindClipsIn(BaseModel):
     settings: dict = {}
+
+
+class TextsPatch(BaseModel):
+    titles: list[str] | None = None
+    title_idx: int | None = None
+    description: str | None = None
+    chapters: list[dict] | None = None
+    show_notes: list[str] | None = None
+    hashtags: list[str] | None = None
+    quote: str | None = None
 
 
 class ClipPatch(BaseModel):
@@ -936,6 +947,75 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
         if not f.exists():
             raise HTTPException(404, "Fichier introuvable : lance l'export.")
         return FileResponse(f, media_type="video/mp4" if f.suffix == ".mp4" else "application/json")
+
+    # ------------------------------------------------------------------ phase 7 : pack de publication
+    @app.get("/api/projects/{pid}/publish")
+    def get_publish(pid: str):
+        try:
+            st = PS.get_state(app.state.store, pid)
+        except (ProjectError, MediaError) as e:
+            _err(e, 404)
+        st["has_key"] = SECRETS.get_api_key()[0] is not None
+        st["models"] = CSEL.MODELS
+        return st
+
+    @app.post("/api/projects/{pid}/publish/texts")
+    def publish_texts(pid: str, body: FindClipsIn):
+        try:
+            app.state.store.path(pid)
+            clean = PK.normalize(body.settings)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store, factory = app.state.store, _llm_factory()
+        return app.state.jobs.submit(pid, "publish-texts", lambda ctx: PS.find_texts(ctx, store, pid, clean, factory),
+                                     "Rédaction des textes de publication")
+
+    @app.patch("/api/projects/{pid}/publish/texts")
+    def patch_publish_texts(pid: str, body: TextsPatch):
+        try:
+            return PS.save_texts(app.state.store, pid, body.model_dump(exclude_none=True))
+        except (ProjectError, MediaError, ValueError, KeyError) as e:
+            _err(e)
+
+    @app.post("/api/projects/{pid}/publish/build")
+    def publish_build(pid: str, body: FindClipsIn):
+        try:
+            app.state.store.path(pid)
+            clean = PK.normalize(body.settings)
+            PK.resolve_sources(app.state.store, pid, clean)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        return app.state.jobs.submit(pid, "publish-build", lambda ctx: PK.build_pack(ctx, store, pid, clean),
+                                     "Préparation du dossier de publication")
+
+    @app.get("/api/projects/{pid}/publish-file/{slug}/{name}")
+    def publish_file(pid: str, slug: str, name: str):
+        if not re.fullmatch(r"[A-Za-z0-9_.\-]+", slug) or not re.fullmatch(r"[A-Za-z0-9_.\-]+\.(txt|md|json|srt|jpg|mp3|mp4)", name):
+            raise HTTPException(404, "Fichier introuvable.")
+        try:
+            f = app.state.store.path(pid) / "exports" / "publication" / slug / name
+        except ProjectError as e:
+            _err(e, 404)
+        if not f.is_file():
+            raise HTTPException(404, "Fichier introuvable : prépare le dossier.")
+        return FileResponse(f)
+
+    @app.post("/api/projects/{pid}/publish/reveal")
+    def publish_reveal(pid: str):
+        try:
+            res = (app.state.store.load(pid).get("publication") or {}).get("result")
+            if not res:
+                raise MediaError("Le dossier n'est pas encore prêt.")
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", res["dir"]])
+        return {"path": res["dir"]}
+
+    @app.get("/publish")
+    def publish_page():
+        return FileResponse(WEB / "publish.html")
 
     @app.get("/clips")
     def clips_page():

@@ -1,0 +1,10 @@
+h3{font-size:14px;margin:16px 0 6px}
+.trow{display:flex;gap:8px;align-items:center;margin:4px 0}
+.trow input[type=text],.trow input:not([type]){flex:1;min-width:0}
+.trow .tm{width:74px;flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.btn{display:inline-block;padding:8px 14px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:inherit;font-size:14px}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:12px 0}
+.files a{display:block;padding:7px 10px;border:1px solid var(--line);border-radius:9px;text-decoration:none;color:inherit;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files a small{color:var(--muted)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--meter-bg);border-radius:10px;padding:10px;font-size:12.5px;max-height:320px;overflow:auto}
+.warnline{border-left:3px solid var(--warn);padding:4px 10px;margin:6px 0;font-size:13px}

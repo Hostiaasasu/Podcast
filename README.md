@@ -2,7 +2,7 @@
 
 Outil local pour Mac (Intel ou Apple Silicon) : enregistrer un podcast en qualité maximale, puis monter, sous-titrer et publier. Tout tourne sur ton Mac.
 
-> **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) 4 (rush simple + habillage de marque) et 5 (montage multicaméra) et 6 (clips courts).** La suivante (pack de publication) arrive ensuite.
+> **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) 4 (rush simple + habillage de marque) et 5 (montage multicaméra) 6 (clips courts) et 7 (pack de publication).**
 
 ## Installer (une seule fois)
 
@@ -69,8 +69,13 @@ Limites : coupes franches (pas de fondu), 16:9 seulement (les formats verticaux 
 
 Limites : la qualité du choix dépend du modèle et de la transcription (relis toujours) ; avec le moteur « sans IA », les scores sont indicatifs ; les clips verticaux d'un épisode à plusieurs caméras ne montrent jamais le plan large.
 
-## Publier
-Voir [`docs/PUBLICATION.md`](docs/PUBLICATION.md) : le plus simple est **Spotify for Creators** (gratuit, vidéo native, diffusion automatique vers Apple/Amazon/Deezer par RSS). Pas de publication directe en V1.
+## Publier (page « Publier »)
+PodStudio **prépare tout** pour publier en ≈ 5 minutes ; il ne publie pas à ta place (Spotify n'a pas d'API d'envoi : voir [`docs/PUBLICATION.md`](docs/PUBLICATION.md)).
+1. **Épisode** : nom du podcast, n° d'épisode, auteur, liens à ajouter (PodStudio n'invente jamais de lien).
+2. **Textes** : Claude (ou le mode « sans IA ») propose 3 titres, une description, des chapitres, des points clés, des hashtags et une citation. Tout est modifiable ; la citation est toujours recopiée mot pour mot de l'épisode. Ta clé API se règle sur la page Clips.
+3. **Dossier** (`exports/publication/<épisode>/`) : `episode.mp3` (192 kb/s, étiquettes ID3, pochette et chapitres intégrés), `episode-master.wav` (24 bits, option), `episode.mp4`, `cover-3000.jpg`, vignette YouTube 1280×720, `transcript.srt/.txt`, `youtube.txt` et `spotify.txt` (à copier-coller), `chapters.txt`, `citation.txt`, les clips verticaux exportés et leurs légendes, et un `LISEZ-MOI.txt`. Des boutons ouvrent Spotify for Creators et YouTube Studio.
+
+Si tu publies la vidéo « rush » (avec coupes), les chapitres et les sous-titres suivent automatiquement les coupes. Les avertissements (moins de 3 chapitres, vidéo sous 1080p, description trop longue…) s'affichent avant que tu envoies quoi que ce soit.
 
 Une seule caméra sans micro séparé ? Importe juste la vidéo : son son est transcrit (mode « rush »).
 
