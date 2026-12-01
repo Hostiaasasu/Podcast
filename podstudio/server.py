@@ -33,7 +33,7 @@ from .rush import render as RR
 from .multicam import director as MD, render as MR
 from .clips import render as CR, select as CSEL, service as CS
 from . import secrets as SECRETS
-from . import auto as AUTO
+from . import auto as AUTO, archive as ARC
 from .publish import pack as PK, service as PS
 
 WEB = Path(__file__).parent / "web"
@@ -135,6 +135,13 @@ class ShotsIn(BaseModel):
     zooms: list[dict] | None = None
 
 
+class ArchiveIn(BaseModel):
+    dest: str = ""
+    delete_local: bool = True
+    include_imported: bool = True
+    delete_imported: bool = False
+
+
 class AutoIn(BaseModel):
     options: dict = {}
 
@@ -222,6 +229,16 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
             app.state.engine.shutdown()
 
     app = FastAPI(title="PodStudio", version=__version__, lifespan=lifespan)
+
+    @app.exception_handler(MediaError)
+    async def _media_error(request, exc):                 # une erreur « métier » non rattrapée reste un message lisible
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+
+    @app.exception_handler(ProjectError)
+    async def _project_error(request, exc):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": str(exc)}, status_code=400)
 
     async def _broadcast(app: FastAPI):
         while True:
@@ -1061,6 +1078,52 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
             from fastapi import Response
             return Response(status_code=204)             # pas de logo : l'en-tête n'affiche que le nom
         return FileResponse(lg)
+
+    # ------------------------------------------------------------------ archiver sur un Drive et libérer la place
+    @app.get("/api/projects/{pid}/archive")
+    def get_archive(pid: str):
+        try:
+            return ARC.inspect(app.state.store, pid)
+        except (ProjectError, MediaError) as e:
+            _err(e, 404)
+
+    @app.post("/api/projects/{pid}/archive")
+    def run_archive(pid: str, body: ArchiveIn):
+        try:
+            app.state.store.path(pid)
+        except ProjectError as e:
+            _err(e, 404)
+        store = app.state.store
+        cfg = load_config()
+        cfg["archive_dest"] = body.dest
+        save_config(cfg)
+        return app.state.jobs.submit(pid, "archive", lambda ctx: ARC.archive_project(
+            ctx, store, pid, body.dest, body.delete_local, body.include_imported, body.delete_imported), "Archivage de l'épisode")
+
+    @app.post("/api/projects/{pid}/archive/restore")
+    def run_restore(pid: str):
+        try:
+            app.state.store.path(pid)
+        except ProjectError as e:
+            _err(e, 404)
+        store = app.state.store
+        return app.state.jobs.submit(pid, "archive-restore", lambda ctx: ARC.restore_project(ctx, store, pid), "Restauration de l'épisode")
+
+    @app.get("/api/archive/last")
+    def archive_last():
+        return {"dest": load_config().get("archive_dest", "")}
+
+    @app.post("/api/pick-folder")
+    def pick_folder():
+        if sys.platform != "darwin":
+            raise HTTPException(501, "Sélecteur disponible sur Mac seulement : colle un chemin à la place.")
+        p = subprocess.run(["osascript", "-e", 'POSIX path of (choose folder with prompt "Choisis le dossier de destination")'],
+                           capture_output=True, text=True)
+        return {"path": p.stdout.strip().rstrip("/") if p.returncode == 0 else ""}
+
+    @app.get("/archive")
+    def archive_page():
+        return FileResponse(WEB / "archive.html")
 
     @app.get("/clips")
     def clips_page():

@@ -93,6 +93,8 @@ class ProjectStore:
 
     def next_take(self, pid: str) -> tuple[str, Path]:
         data = self.load(pid)
+        if (data.get("archive") or {}).get("state") == "archived":
+            raise ProjectError("Cet épisode est archivé sur ton Drive : restaure-le avant d'enregistrer dedans (menu Outils → Archiver).")
         n = len(data["takes"]) + 1
         take_id = f"take-{n:03d}"
         d = self.path(pid) / "recordings" / take_id

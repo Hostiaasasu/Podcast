@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio · Archiver</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/audio.css">
+<link rel="stylesheet" href="/static/rush.css">
+<link rel="stylesheet" href="/static/publish.css">
+<link rel="stylesheet" href="/static/episode.css">
+</head>
+<body>
+<header>
+  <h1><img src="/brand-logo" alt="" onerror="this.remove()"><span>hosticast</span> <em>by hostiaa</em></h1>
+  <nav><a href="/">● Enregistrer</a><a href="/episode">Faire l'épisode</a><a href="/clips">Clips</a><a href="/publish">Publier</a><details class="more"><summary class=on>Outils ▾</summary><div><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a><a href="/archive" class=on>Archiver</a></div></details></nav>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> Quel épisode ?</h2>
+  <div class="row wrap"><select id="project" style="flex:1"></select></div>
+  <div id="sizes" class="hint"></div>
+</section>
+
+<section class="card" id="restorebox" style="display:none">
+  <h2>☁ Cet épisode est archivé</h2>
+  <p id="archinfo" class="hint" style="margin-top:0"></p>
+  <button id="restore" class="big go">⬇ Restaurer sur mon Mac</button>
+</section>
+
+<section class="card" id="archbox">
+  <h2><span class="n">2</span> Archiver sur le Drive <span class="opt">puis libérer la place sur le Mac</span></h2>
+  <label>Où ? <select id="dest"></select></label>
+  <div class="row wrap" style="margin-top:6px"><button id="pick" class="secondary sm">Choisir un autre dossier…</button><input id="destpath" placeholder="ou colle un chemin de dossier" style="flex:1;min-width:200px"></div>
+  <label class="chk"><input type="checkbox" id="dellocal" checked> Supprimer de mon Mac une fois la copie <b>vérifiée</b> (enregistrements, sons, vidéos exportées)</label>
+  <label class="chk"><input type="checkbox" id="incl" checked> Copier aussi les fichiers importés (vidéos des caméras, micros d'origine) <span id="implist" class="hint"></span></label>
+  <label class="chk" id="delimpbox"><input type="checkbox" id="delimp"> Supprimer aussi ces fichiers importés de mon Mac <span class="hint">(après vérification ; ils ne sont plus qu'au Drive)</span></label>
+  <div class="row wrap" style="margin-top:12px"><button id="go" class="big go">☁ Archiver</button><button id="cancel" class="secondary hidden">Annuler</button></div>
+  <div class="progress hidden" id="prog"><div id="bar"></div></div>
+  <p id="jobmsg" class="hint"></p>
+  <div id="result" class="hint"></div>
+  <details class="adv"><summary>Important avec Google Drive</summary>
+    <p class="hint">PodStudio ne supprime rien tant que chaque fichier n'a pas été relu sur la copie et comparé à l'original. Mais pour que ça libère vraiment de la place, Google Drive doit être en mode <b>« Diffuser les fichiers »</b> (Streaming) et non « Mettre en miroir » : en miroir, Drive garde une copie complète sur ton Mac. Réglage : icône Drive dans la barre du haut → ⚙ → Préférences → Google Drive. Laisse aussi Drive finir de synchroniser (icône ✓) avant d'éteindre le Mac.</p>
+  </details>
+</section>
+
+</main>
+<script src="/static/archive.js"></script>
+</body>
+</html>

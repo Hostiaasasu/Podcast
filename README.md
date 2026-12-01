@@ -4,13 +4,20 @@ Outil local pour Mac (Intel ou Apple Silicon) : enregistrer un podcast en qualit
 
 > **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) 4 (rush simple + habillage de marque) et 5 (montage multicaméra) 6 (clips courts) et 7 (pack de publication).**
 
-## Installer (une seule fois)
+## Installer (pour toi et l'équipe)
 
-1. Sur ton Mac, ouvre le **Terminal** et colle :
-   ```
-   git clone https://github.com/Hostiaasasu/podcast.git ~/podcast && cd ~/podcast && ./install.sh
-   ```
-   (si le Mac propose d'installer les « outils de développement », accepte, puis relance la commande).
+**Le plus simple : une ligne dans le Terminal** (Spotlight ⌘+Espace → « Terminal » → coller → Entrée) :
+```
+curl -fsSL https://raw.githubusercontent.com/Hostiaasasu/Podcast/main/get-podstudio.sh | bash
+```
+Ça télécharge, installe et lance PodStudio, puis crée un raccourci **PodStudio** sur le Bureau (double-clic ensuite). Le modèle de transcription et l'habillage animé s'installent **en arrière-plan** : tu peux déjà ouvrir l'appli. La même ligne **met à jour** PodStudio plus tard (les épisodes ne sont jamais touchés).
+⚠️ Cette ligne ne marche que si le dépôt GitHub est **public**.
+
+**Dépôt privé : le fichier `PodStudio.zip`.** Sur ton Mac, dans le dossier du projet : `./scripts/make-zip.sh` crée `PodStudio.zip` sur le Bureau. Envoie-le par Drive ou AirDrop ; l'équipe le dézippe et double-clique sur **Installer PodStudio.command** (la première fois : clic droit → Ouvrir). Pour mettre à jour : tu refais un zip.
+
+*Alternative pour toi (développeur) :* `git clone https://github.com/Hostiaasasu/Podcast.git ~/podcast && cd ~/podcast && ./install.sh` (le Mac propose parfois d'installer les « outils de développement » : accepte, puis relance).
+
+Durée honnête : **moins d'une minute de ton temps** (une ligne à coller), mais 5 à 10 minutes de machine la première fois (téléchargements ≈ 1 à 2 Go selon la connexion), pendant lesquelles tu peux faire autre chose.
 2. Compatible **macOS 11 (Big Sur) ou plus récent**, Mac **Apple Silicon** (rapide) ou **Intel** (lent pour la transcription). L'installation télécharge le modèle de transcription (≈ 1,5 Go) : prévois une bonne connexion.
 3. ffmpeg est embarqué : pas besoin de Homebrew.
 
@@ -72,6 +79,10 @@ Limites : coupes franches (pas de fondu), 16:9 seulement (les formats verticaux 
 4. **Exporter** les clips approuvés en **9:16** : cadrage sur celui qui parle (caméra serrée, ou visage dans le plan large), léger mouvement et zooms d'emphase, **sous-titres animés** dans la zone sûre des réseaux (mot actif en surbrillance, mots clés encadrés), carte de titre (moteur animé), son à **−14 LUFS**.
 
 Limites : la qualité du choix dépend du modèle et de la transcription (relis toujours) ; avec le moteur « sans IA », les scores sont indicatifs ; les clips verticaux d'un épisode à plusieurs caméras ne montrent jamais le plan large.
+
+## Archiver sur Google Drive et libérer la place (menu Outils → Archiver)
+Quand un épisode est terminé : choisis ton Drive (détecté automatiquement s'il est installé) et clique **Archiver**. PodStudio copie tout, **relit chaque copie et la compare à l'original (empreinte SHA-256)**, et seulement ensuite supprime l'épisode du Mac (enregistrements, sons, vidéos exportées). Au moindre doute (copie différente, Drive déconnecté, annulation), **rien n'est supprimé**. Les fichiers importés d'origine (vidéos des caméras, micros) ne sont supprimés que si tu coches la case. « Restaurer » ramène tout. Les fichiers de calcul recalculables (aperçus) ne sont pas envoyés.
+⚠️ Pour que ça libère vraiment de la place, Google Drive doit être en mode **« Diffuser les fichiers »** (et non « Mettre en miroir »), et il faut le laisser finir de synchroniser avant d'éteindre le Mac.
 
 ## Publier (page « Publier »)
 PodStudio **prépare tout** pour publier en ≈ 5 minutes ; il ne publie pas à ta place (Spotify n'a pas d'API d'envoi : voir [`docs/PUBLICATION.md`](docs/PUBLICATION.md)).

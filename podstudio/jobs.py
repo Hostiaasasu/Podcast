@@ -72,6 +72,12 @@ class JobManager:
 
     # ----------------------------------------------------------------- API
     def submit(self, project_id: str, kind: str, fn: Callable[[JobContext], object], label: str = "") -> dict:
+        try:
+            archived = (self.store.load(project_id).get("archive") or {}).get("state") == "archived"
+        except Exception:  # noqa: BLE001 - projet illisible : l'erreur réelle sera remontée par la tâche
+            archived = False
+        if archived and kind != "archive-restore":
+            raise MediaError("Cet épisode est archivé sur ton Drive : restaure-le d'abord (menu Outils → Archiver).")
         job = {"id": uuid.uuid4().hex[:10], "project": project_id, "kind": kind, "label": label or kind,
                "status": "queued", "progress": 0.0, "message": "En attente…", "error": None,
                "created_at": now_iso(), "created_ns": time.time_ns(), "ended_at": None, "result": None}

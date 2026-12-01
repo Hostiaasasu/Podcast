@@ -2,6 +2,7 @@
 # PodStudio – installation (Mac Intel ou Apple Silicon, macOS 11 ou plus récent)
 set -euo pipefail
 cd "$(dirname "$0")"
+MODE="${1:-all}"   # all : tout, en avant-plan · --fast : l'essentiel, le reste en arrière-plan · --extras : modèle + Remotion
 
 titre() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 erreur() { printf '\n\033[31mERREUR : %s\033[0m\n' "$*" >&2; exit 1; }
@@ -15,6 +16,7 @@ fi
 ARCH="$(uname -m)"
 titre "Mac détecté : macOS $VERSION, puce $([ "$ARCH" = arm64 ] && echo 'Apple Silicon' || echo 'Intel')"
 
+if [ "$MODE" != "--extras" ]; then
 titre "1/5  Outil d'installation (uv)"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 if ! command -v uv >/dev/null 2>&1; then
@@ -25,6 +27,10 @@ fi
 titre "2/5  Python et dépendances (quelques minutes la première fois)"
 uv sync --no-dev || erreur "L'installation des dépendances a échoué. Relance ce script ; si ça persiste, envoie la capture d'écran."
 
+fi
+
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+extras() {
 titre "3/5  Modèle de transcription (≈ 1,5 Go, une seule fois)"
 uv run --no-dev podstudio download-model || echo "⚠️  Le modèle sera téléchargé plus tard, au premier lancement d'une analyse."
 
@@ -51,8 +57,25 @@ else
   echo "⚠️  Node.js introuvable : le moteur « Design animé » sera indisponible (le moteur rapide marche)."
 fi
 
-titre "5/5  Dossier de travail"
-mkdir -p "$HOME/PodStudio"
+}
+if [ "$MODE" = "--fast" ]; then
+  mkdir -p "$HOME/PodStudio"
+  titre "Modèle de transcription et habillage animé : installation en arrière-plan (tu peux déjà utiliser PodStudio)"
+  ( ./install.sh --extras >> "$HOME/PodStudio/installation-suite.log" 2>&1 & )
+else
+  extras
+fi
 
+if [ "$MODE" != "--extras" ]; then
+titre "5/5  Dossier de travail et raccourci"
+mkdir -p "$HOME/PodStudio"
+# raccourci sur le Bureau : un double-clic suffit ensuite
+APPDIR="$PWD"
+if [ -d "$HOME/Desktop" ]; then
+  printf '#!/bin/bash\nexec "%s/Lancer.command"\n' "$APPDIR" > "$HOME/Desktop/PodStudio.command"
+  chmod +x "$HOME/Desktop/PodStudio.command"
+fi
+xattr -dr com.apple.quarantine "$APPDIR" 2>/dev/null || true
 titre "Installation terminée ✅"
-echo "Double-clique sur « Lancer.command » pour démarrer PodStudio."
+echo "Double-clique sur « PodStudio » (sur ton Bureau) pour démarrer."
+fi
