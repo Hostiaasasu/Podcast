@@ -74,7 +74,7 @@ class JobManager:
     def submit(self, project_id: str, kind: str, fn: Callable[[JobContext], object], label: str = "") -> dict:
         job = {"id": uuid.uuid4().hex[:10], "project": project_id, "kind": kind, "label": label or kind,
                "status": "queued", "progress": 0.0, "message": "En attente…", "error": None,
-               "created_at": now_iso(), "ended_at": None, "result": None}
+               "created_at": now_iso(), "created_ns": time.time_ns(), "ended_at": None, "result": None}
         ctx = JobContext(job, self)
         with self._lock:
             self._jobs[job["id"]] = job
@@ -124,7 +124,7 @@ class JobManager:
                     out.setdefault(j["id"], j)
                 except (OSError, ValueError):
                     pass
-        return sorted(out.values(), key=lambda j: j["created_at"], reverse=True)[:limit]
+        return sorted(out.values(), key=lambda j: (j["created_at"], j.get("created_ns", 0)), reverse=True)[:limit]
 
     def wait(self, job_id: str, timeout: float = 60) -> dict:
         t0 = time.time()
