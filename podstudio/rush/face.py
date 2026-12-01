@@ -103,3 +103,48 @@ def rdp(t: np.ndarray, ys: list[np.ndarray], tol: float) -> list[int]:
             keep.add(m)
             stack += [(a, m), (m, b)]
     return sorted(keep)
+
+
+def sample_all_faces(path: str, duration: float, fps: float = 0.5, cancel: threading.Event | None = None) -> list[list[tuple[float, float, float]]]:
+    """Pour chaque image échantillonnée : tous les visages (cx, cy, hauteur), coordonnées 0..1."""
+    import cv2
+    det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    info = M.probe(path)
+    w = 640
+    h = int(round(info.height * w / max(info.width, 1) / 2)) * 2
+    cmd = [M.ffmpeg_exe(), "-hide_banner", "-nostdin", "-v", "error", "-i", str(path), "-an",
+           "-vf", f"fps={fps},scale={w}:{h}", "-pix_fmt", "gray", "-f", "rawvideo", "-"]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    out = []
+    try:
+        while True:
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            buf = proc.stdout.read(w * h)
+            if len(buf) < w * h:
+                break
+            img = np.frombuffer(buf, np.uint8).reshape(h, w)
+            fs = det.detectMultiScale(img, scaleFactor=1.1, minNeighbors=5, minSize=(36, 36))
+            out.append([((x + fw / 2) / w, (y + fh / 2) / h, fh / h) for x, y, fw, fh in fs])
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+    return out
+
+
+def cluster_positions(frames: list[list[tuple[float, float, float]]], k: int) -> list[tuple[float, float]]:
+    """k positions de visages, de gauche à droite (k-means 1D sur l'abscisse). Liste vide si pas assez de visages."""
+    pts = np.array([(x, y) for fr in frames for x, y, _ in fr])
+    if len(pts) < 3 * k:
+        return []
+    xs = np.sort(pts[:, 0])
+    cen = np.quantile(xs, (np.arange(k) + 0.5) / k)
+    for _ in range(25):
+        lab = np.argmin(np.abs(pts[:, 0][:, None] - cen[None, :]), axis=1)
+        new = np.array([pts[lab == j, 0].mean() if (lab == j).any() else cen[j] for j in range(k)])
+        if np.allclose(new, cen, atol=1e-4):
+            break
+        cen = new
+    lab = np.argmin(np.abs(pts[:, 0][:, None] - cen[None, :], ), axis=1)
+    return [(float(cen[j]), float(np.median(pts[lab == j, 1]))) for j in np.argsort(cen) if (lab == j).sum() >= 3]

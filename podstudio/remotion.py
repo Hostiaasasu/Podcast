@@ -58,7 +58,8 @@ def estimate_seconds(duration_s: float, fps: float) -> int:
 
 def render_clip(cut_video: Path, words: list[dict], brand: dict, title: dict | None, out: Path, fps: int,
                 width: int, height: int, duration_s: float, workdir: Path, crf: int = 16,
-                progress: Callable[[float], None] | None = None, cancel: threading.Event | None = None) -> None:
+                progress: Callable[[float], None] | None = None, cancel: threading.Event | None = None,
+                keywords: list[str] | None = None) -> None:
     node = ensure_ready()
     pub = workdir / "remotion-public"
     shutil.rmtree(pub, ignore_errors=True)
@@ -69,6 +70,7 @@ def render_clip(cut_video: Path, words: list[dict], brand: dict, title: dict | N
         shutil.copyfile(cut_video, pub / "video.mp4")
     props = {"video": "video.mp4", "fps": fps, "width": width, "height": height,
              "durationInFrames": max(1, int(round(duration_s * fps))), "words": words, "title": title or None,
+             "keywords": [k.lower() for k in (keywords or [])],
              "fontFile": None, "logo": None, "logoPosition": brand.get("logo_position", "top-right"),
              "brand": {"colors": brand["colors"], "font": brand.get("font", "Roboto"), "subtitles": brand["subtitles"]}}
     fdir, _ = font_assets(brand)

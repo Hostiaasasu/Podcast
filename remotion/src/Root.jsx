@@ -4,7 +4,7 @@ import {Clip} from './Clip.jsx';
 
 const defaults = {
   video: 'video.mp4', fps: 30, width: 1080, height: 1920, durationInFrames: 90,
-  words: [], title: null, fontFile: null, logo: null, logoPosition: 'top-right',
+  words: [], keywords: [], title: null, fontFile: null, logo: null, logoPosition: 'top-right',
   brand: {
     colors: {primary: '#C8333F', text: '#FFFFFF', accent: '#FFD166', dark: '#1B1F24'},
     font: 'Roboto',

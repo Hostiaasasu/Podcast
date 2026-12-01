@@ -18,7 +18,9 @@ const groupWords = (words, maxWords, maxGap = 0.55) => {
   return groups;
 };
 
-const Captions = ({words, brand, fontFamily}) => {
+const normW = (s) => s.toLowerCase().replace(/^[\W_]+|[\W_]+$/g, '');
+
+const Captions = ({words, brand, fontFamily, keywords = []}) => {
   const frame = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
   const st = brand.subtitles;
@@ -46,6 +48,11 @@ const Captions = ({words, brand, fontFamily}) => {
           const isA = i === active;
           const pop = isA ? spring({frame: frame - Math.round(w.start * fps), fps, config: {damping: 10, stiffness: 260}, durationInFrames: 8}) : 1;
           const base = {display: 'inline-block', margin: '0 0.14em', transform: `scale(${isA ? 0.9 + 0.1 * pop + 0.04 : 1})`};
+          const isKey = keywords.includes(normW(w.w));
+          if (isKey) {        // mot clé de l'extrait : encadré en permanence (comme les Reels de marque)
+            return <span key={i} style={{...base, background: col.primary, color: '#fff', borderRadius: size * 0.2, padding: `0 ${size * 0.16}px`,
+              WebkitTextStroke: 'initial', boxShadow: '0 4px 18px rgba(0,0,0,.35)'}}>{w.w}</span>;
+          }
           if (st.style === 'plain') return <span key={i} style={base}>{w.w}</span>;
           if (st.style === 'karaoke') {
             const p = interpolate(t, [w.start, w.end], [0, 100], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
@@ -82,7 +89,7 @@ const TitleCard = ({title, brand, fontFamily}) => {
   );
 };
 
-export const Clip = ({video, words, title, fontFile, logo, logoPosition, brand}) => {
+export const Clip = ({video, words, title, fontFile, logo, logoPosition, brand, keywords}) => {
   const {width} = useVideoConfig();
   const [handle] = useState(() => (fontFile ? delayRender('police de la marque') : null));
   const family = 'PodBrand';
@@ -98,7 +105,7 @@ export const Clip = ({video, words, title, fontFile, logo, logoPosition, brand})
       <OffthreadVideo src={staticFile(video)} />
       {logo ? <Img src={staticFile(logo)} style={{position: 'absolute', width: width * 0.14, ...lp}} /> : null}
       <TitleCard title={title} brand={brand} fontFamily={fontFamily} />
-      <Captions words={words} brand={brand} fontFamily={fontFamily} />
+      <Captions words={words} brand={brand} fontFamily={fontFamily} keywords={keywords || []} />
     </AbsoluteFill>
   );
 };

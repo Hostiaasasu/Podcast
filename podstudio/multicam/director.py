@@ -31,6 +31,7 @@ DEFAULTS: dict = {
     "zoom_every_min_s": 9.0,
     "emphasis_sigma": 1.2,
     "trim_ends": True,         # retire le blanc avant la 1re parole et après la dernière
+    "allow_wide": True,        # False (clips verticaux) : jamais de plan large, on reste sur celui qui parle
 }
 
 
@@ -46,6 +47,7 @@ def normalize(raw: dict | None) -> dict:
         except (TypeError, ValueError):
             raise MediaError(f"Réglage invalide : {k}.")
     s["trim_ends"] = bool(s["trim_ends"])
+    s["allow_wide"] = bool(s["allow_wide"])
     return s
 
 
@@ -73,14 +75,20 @@ def drop_short(mask: np.ndarray, min_len: int) -> np.ndarray:
     return out
 
 
-def activity(envs: dict[str, np.ndarray], p: dict) -> dict[str, np.ndarray]:
+def _norm(env: np.ndarray, ref: float | None) -> np.ndarray:
+    """Niveau relatif à la parole du micro. `ref` = niveau de référence de TOUT l'épisode (indispensable sur un extrait :
+    normaliser sur la fenêtre seule ferait passer la diaphonie d'un micro silencieux pour de la parole)."""
+    return normalise_env(env) if ref is None else env / (ref + 1e-9)
+
+
+def activity(envs: dict[str, np.ndarray], p: dict, ref: dict[str, float] | None = None) -> dict[str, np.ndarray]:
     """Qui parle quand, pour choisir une caméra : celui qui DOMINE (≥ 3 dB de plus que l'autre micro) et qui est audible ;
     les deux ne sont « actifs » ensemble que si leurs niveaux sont comparables (une diaphonie, même forte, reste plus basse que la voix d'origine).
 
     Niveaux normalisés par micro, lissés sur 100 ms ; micro-interjections et trous de moins de 0,4 s lissés.
     """
     n = min(len(v) for v in envs.values())
-    norm = {k: P._movavg(normalise_env(v[:n]).astype(np.float64), 10) for k, v in envs.items()}
+    norm = {k: P._movavg(_norm(v[:n], (ref or {}).get(k)).astype(np.float64), 10) for k, v in envs.items()}
     out = {}
     for k, x in norm.items():
         others = np.max([y for j, y in norm.items() if j != k], axis=0) if len(norm) > 1 else np.zeros(n)
@@ -90,7 +98,7 @@ def activity(envs: dict[str, np.ndarray], p: dict) -> dict[str, np.ndarray]:
     return out
 
 
-def state_sequence(act: dict[str, np.ndarray], overlap_min: int) -> tuple[np.ndarray, list[str]]:
+def state_sequence(act: dict[str, np.ndarray], overlap_min: int, wide: bool = True) -> tuple[np.ndarray, list[str]]:
     labels = list(act)
     n = min(len(m) for m in act.values())
     arr = np.stack([act[k][:n] for k in labels])
@@ -99,7 +107,7 @@ def state_sequence(act: dict[str, np.ndarray], overlap_min: int) -> tuple[np.nda
     one = cnt == 1
     st[one] = np.argmax(arr[:, one], axis=0)
     for a, b in runs(cnt >= 2):
-        if b - a >= overlap_min:
+        if wide and b - a >= overlap_min:
             st[a:b] = WIDE
     last = NONE
     for i in range(n):                         # les « trous » gardent le plan précédent
@@ -168,20 +176,21 @@ def pick_camera(prefs: list[str | None], avail: dict, a: float, b: float) -> str
     return best
 
 
-def emphasis_zooms(shots: list[dict], envs: dict[str, np.ndarray], act: dict[str, np.ndarray], p: dict) -> list[dict]:
+def emphasis_zooms(shots: list[dict], envs: dict[str, np.ndarray], act: dict[str, np.ndarray], p: dict,
+                   ref: dict[str, float] | None = None) -> list[dict]:
     if p["zoom_pct"] <= 0:
         return []
     ev: list[dict] = []
     stats = {}
     for k, e in envs.items():
-        L = P._movavg(normalise_env(e).astype(np.float64), 30)
+        L = P._movavg(_norm(e, (ref or {}).get(k)).astype(np.float64), 30)
         a = act.get(k)
         sel = L[: len(a)][a[: len(L)]] if a is not None and a.any() else L
         stats[k] = (L, float(sel.mean()), float(sel.std() + 1e-9))
     last = -1e9
     for sh in shots:
         k = sh.get("speaker")
-        if sh["kind"] != "close" or k not in stats:
+        if k not in stats or (sh["kind"] != "close" and not sh.get("speaker")):
             continue
         L, mu, sd = stats[k]
         i0, i1 = int((sh["a"] + 0.8) / HOP), int((sh["b"] - 1.8) / HOP)
@@ -201,15 +210,15 @@ def emphasis_zooms(shots: list[dict], envs: dict[str, np.ndarray], act: dict[str
 
 # ----------------------------------------------------------------------------- plan complet
 def build_plan(envs: dict[str, np.ndarray], cams: dict, avail: dict, duration: float, fps: float,
-               settings: dict | None = None) -> dict:
+               settings: dict | None = None, ref: dict[str, float] | None = None) -> dict:
     """cams = {"wide": id|None, "close": {label: id}} ; avail = {id: (t0, t1)} sur la ligne de temps des micros."""
     p = normalize(settings)
     if not envs:
         raise MediaError("Il faut au moins un micro (WAV) pour décider qui parle.")
     if not cams.get("wide") and not cams.get("close"):
         raise MediaError("Aucune caméra n'est attribuée (plan large / serré).")
-    act = activity(envs, p)
-    st, labels = state_sequence(act, int(p["overlap_min_s"] / HOP))
+    act = activity(envs, p, ref)
+    st, labels = state_sequence(act, int(p["overlap_min_s"] / HOP), wide=p["allow_wide"])
     segs = enforce_min_shot(_segments(st), int(p["min_shot_s"] / HOP))
     n = len(st)
     # ---- coupes un peu avant la prise de parole (sans raccourcir le plan précédent sous le minimum)
@@ -224,7 +233,7 @@ def build_plan(envs: dict[str, np.ndarray], cams: dict, avail: dict, duration: f
     t0 = max(0.0, first_i * HOP - 0.6) if p["trim_ends"] else 0.0
     t1 = min(duration, last_i * HOP + 0.9) if p["trim_ends"] else duration
     # ---- plans (secondes) + respirations
-    mixed = np.max([normalise_env(v[:n]) for v in envs.values()], axis=0)
+    mixed = np.max([_norm(v[:n], (ref or {}).get(k)) for k, v in envs.items()], axis=0)
     mixed = P._movavg(mixed.astype(np.float64), 15)
     shots: list[dict] = []
     for stt, a, b in segs:
@@ -235,7 +244,7 @@ def build_plan(envs: dict[str, np.ndarray], cams: dict, avail: dict, duration: f
         spk = None if stt == WIDE else labels[stt]
         every, blen = p["breather_every_s"], p["breather_len_s"]
         cur = a_s
-        if kind == "close":
+        if kind == "close" and p["allow_wide"]:
             while True:                       # une respiration toutes les ~14 s, décalée si le reste serait trop court
                 pos = cur + every
                 if pos + blen > b_s - p["min_shot_s"]:
@@ -265,7 +274,10 @@ def build_plan(envs: dict[str, np.ndarray], cams: dict, avail: dict, duration: f
         if cam is None:
             continue
         kind = "wide" if cam == cams.get("wide") else "close"
-        speaker = None if kind == "wide" else next((l for l, c in close.items() if c == cam), sh["speaker"])
+        if kind == "wide":
+            speaker = None if p["allow_wide"] else sh["speaker"]       # clips : on garde qui parle (cadrage sur son visage)
+        else:
+            speaker = next((l for l, c in close.items() if c == cam), sh["speaker"])
         item = dict(sh, cam=cam, kind=kind, speaker=speaker)
         if out and out[-1]["cam"] == cam and abs(out[-1]["b"] - item["a"]) < 1e-6:
             out[-1]["b"] = item["b"]
@@ -280,7 +292,7 @@ def build_plan(envs: dict[str, np.ndarray], cams: dict, avail: dict, duration: f
     out = [s for s in out if s["b"] - s["a"] >= fr / 2]
     if not out:
         raise MediaError("Aucun plan possible : vérifie que les caméras sont synchronisées.")
-    zooms = emphasis_zooms(out, envs, act, p)
+    zooms = emphasis_zooms(out, envs, act, p, ref)
     dur = out[-1]["b"] - out[0]["a"]
     wide_s = sum(s["b"] - s["a"] for s in out if s["kind"] == "wide")
     return {"settings": p, "shots": out, "zooms": zooms, "trim": [out[0]["a"], out[-1]["b"]], "fps": fps,

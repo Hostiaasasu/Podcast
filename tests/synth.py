@@ -129,7 +129,7 @@ def voice(intervals, total, sr=48000, seed=0):
     return a
 
 
-def make_cam_video(path, audio, duration, color, speaking, off, sc, size=(640, 360), fps=25, sr=48000):
+def make_cam_video(path, audio, duration, color, speaking, off, sc, size=(640, 360), fps=25, sr=48000, box=(20, 20, 80, 80)):
     """Caméra synthétique : fond de couleur, carré blanc quand quelqu'un parle (en temps VRAI -> temps caméra)."""
     import subprocess
     import tempfile
@@ -137,7 +137,7 @@ def make_cam_video(path, audio, duration, color, speaking, off, sc, size=(640, 3
     tmpwav = Path(tempfile.mkdtemp()) / "cam-audio.wav"          # hors du dossier importé (sinon pris pour un micro)
     write_wav16(str(tmpwav), audio, sr)
     en = "+".join(f"between(t,{off + sc * s:.4f},{off + sc * e:.4f})" for s, e in speaking)
-    vf = f"drawbox=x=20:y=20:w=80:h=80:color=white:t=fill:enable='{en}'"
+    vf = f"drawbox=x={box[0]}:y={box[1]}:w={box[2]}:h={box[3]}:color=white:t=fill:enable='{en}'"
     cmd = [media.ffmpeg_exe(), "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c={color}:s={size[0]}x{size[1]}:r={fps}:d={duration}",
            "-i", str(tmpwav), "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "128k", "-shortest", str(path)]

@@ -200,10 +200,12 @@ def video_graph(order: list[str], shots: list[dict], zooms: list[dict], cams: di
     first = order.index(shots[0]["cam"])
     for sh in shots[1:]:
         cmds.append(f"{sh['a'] - t0:.4f} streamselect map {order.index(sh['cam'])};")
-    send = "[c0]sendcmd=f=CMDFILE[c0s];" if cmds else ""
-    names = ["c0s" if (i == 0 and cmds) else f"c{i}" for i in range(n)]
-    sel = f"{send}" + "".join(f"[{x}]" for x in names) + f"streamselect=inputs={n}:map={first}"
-    chain = sel
+    if n == 1:                                        # une seule caméra : streamselect exige au moins 2 entrées
+        chain = "[c0]null"
+    else:
+        send = "[c0]sendcmd=f=CMDFILE[c0s];" if cmds else ""
+        names = ["c0s" if (i == 0 and cmds) else f"c{i}" for i in range(n)]
+        chain = f"{send}" + "".join(f"[{x}]" for x in names) + f"streamselect=inputs={n}:map={first}"
     zt = zoom_terms(shots, zooms, t0)
     if zt:
         zz = f"(1+{_piece(zt)})"

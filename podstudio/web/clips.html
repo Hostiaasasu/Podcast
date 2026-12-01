@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodStudio · Clips</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d92d20%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/audio.css">
+<link rel="stylesheet" href="/static/rush.css">
+<link rel="stylesheet" href="/static/clips.css">
+</head>
+<body>
+<header>
+  <h1>PodStudio</h1>
+  <nav><a href="/">● Enregistrer</a><a href="/studio">Importer &amp; transcrire</a><a href="/audio">Audio pro</a><a href="/rush">Rush</a><a href="/multicam">Multicam</a><a href="/clips" class="on">Clips</a></nav>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main>
+
+<section class="card">
+  <h2><span class="n">1</span> Claude <span class="opt">choisit les moments forts</span></h2>
+  <div id="keystate" class="hint"></div>
+  <div class="row wrap">
+    <input id="apikey" type="password" placeholder="Clé API Anthropic (sk-ant-…)" autocomplete="off" style="flex:1;min-width:220px">
+    <button id="savekey" class="secondary">Enregistrer</button>
+    <button id="testkey" class="secondary">Tester</button>
+    <button id="clearkey" class="link hidden">retirer</button>
+  </div>
+  <div class="row wrap" style="margin-top:8px"><span class="hint">Modèle</span><select id="model" style="flex:1"></select></div>
+  <p class="hint">Seul le <b>texte</b> de la transcription est envoyé à Anthropic (ni l'audio, ni la vidéo). La clé reste sur ton Mac (fichier privé) ; tu peux aussi la fournir par la variable <code>ANTHROPIC_API_KEY</code>. Crée une clé sur console.anthropic.com. Sans clé : mode « sans IA » (moins fin).</p>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span> Trouver les moments forts</h2>
+  <div class="row wrap"><select id="project" style="flex:1"></select></div>
+  <div class="grid2">
+    <label>Méthode <select id="mode"><option value="claude">Claude (IA)</option><option value="heuristique">Sans IA (règles locales)</option></select></label>
+    <label>Nombre de clips <input type="number" id="count" min="3" max="20"></label>
+    <label>Durée min (s) <input type="number" id="mins" min="10" max="55"></label>
+    <label>Durée max (s) <input type="number" id="maxs" min="15" max="90"></label>
+  </div>
+  <label class="hint" style="display:block;margin-top:6px">Contexte (facultatif) <input id="ctx" placeholder="ex. Podcast B2B sur la location courte durée ; public : conciergeries et hôtes" style="width:100%"></label>
+  <div class="row wrap" style="margin-top:8px"><button id="find" class="go">✨ Trouver les moments forts</button><span id="usage" class="hint"></span></div>
+  <div class="progress hidden" id="fprog"><div id="fbar"></div></div>
+  <p id="fmsg" class="hint"></p>
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span> Valider <span class="opt">approuve ✓, rejette ✗, ajuste les bornes</span></h2>
+  <div class="mcview">
+    <div class="stage vert" id="stage"><video id="pv" playsinline controls class="hidden"></video><p class="hint" id="pvhint">Clique ▶ sur un clip pour l'écouter.</p></div>
+    <div class="side">
+      <div class="row wrap"><button id="appr" class="secondary">Approuver ≥</button><input type="number" id="ap-min" value="80" min="0" max="100" style="width:64px"><button id="rej" class="secondary">Rejeter &lt;</button><input type="number" id="rj-min" value="60" min="0" max="100" style="width:64px"></div>
+      <div id="count2" class="hint"></div>
+      <div class="hint">Les bornes se déplacent <b>phrase par phrase</b> : un clip commence et finit toujours sur une phrase complète.</div>
+    </div>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">4</span> Exporter les clips approuvés <span class="opt">9:16 · sous-titres animés · zone sûre</span></h2>
+  <div class="grid2">
+    <label>Habillage <select id="engine"><option value="auto">Automatique (animé si disponible)</option><option value="remotion">Design animé (Remotion)</option><option value="ffmpeg">Rapide (ffmpeg)</option></select></label>
+    <label>Qualité <select id="quality"><option value="standard">Standard</option><option value="high" selected>Haute</option><option value="max">Maximale</option></select></label>
+    <label>Volume (LUFS) <input type="number" id="lufs" min="-20" max="-9" step="0.5" value="-14"></label>
+    <label>Zoom d'emphase (%) <input type="number" id="zoom" min="0" max="15" value="6"></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="subs" checked> Sous-titres</label>
+  <label class="chk"><input type="checkbox" id="titlecard" checked> Titre en incrustation (moteur animé)</label>
+  <div class="row wrap"><button id="go" class="big go">▶ Exporter</button><button id="cancel" class="secondary hidden">Annuler</button></div>
+  <div class="progress hidden" id="prog"><div id="bar"></div></div>
+  <p id="jobmsg" class="hint"></p>
+  <div id="exports" class="vids"></div>
+</section>
+
+</main>
+<script src="/static/clips.js"></script>
+</body>
+</html>

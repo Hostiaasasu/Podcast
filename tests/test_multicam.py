@@ -187,3 +187,23 @@ def test_manual_correction_is_saved_and_rendered_in_the_timeline(show, planned):
     with pytest.raises(media.MediaError, match="trou"):
         MR.save_shots(store, pid, bad, None)
     MR.plan_multicam(Ctx(), store, pid, {})                       # régénérer remet le montage automatique
+
+
+def test_single_camera_montage_renders(show):
+    """Une seule caméra utilisée : un seul plan, pas d'aiguillage (streamselect exige 2 entrées)."""
+    store, pid, _ = show
+    saved = {m["id"]: m.get("shot") for m in store.load(pid)["media"] if m["role"] == "camera"}
+    def only_wide(d):
+        for m in d["media"]:
+            if m["role"] == "camera":
+                m["shot"] = {"kind": "wide"} if m["name"] == "plan-large.mp4" else {"kind": "ignore"}
+    store.mutate(pid, only_wide)
+    try:
+        plan = MR.plan_multicam(Ctx(), store, pid, {})
+        assert len(plan["shots"]) == 1 and plan["shots"][0]["kind"] == "wide"
+        jm = JobManager(store)
+        j = jm.wait(jm.submit(pid, "multicam", lambda c: MR.run_multicam(c, store, pid, {"resolution": "720p", "quality": "standard"}, "solo"))["id"], 600)
+        assert j["status"] == "done", j
+        assert abs(media.probe(j["result"]["files"]["mp4"]).duration - j["result"]["expected_s"]) < 0.15
+    finally:
+        store.mutate(pid, lambda d: [m.__setitem__("shot", saved[m["id"]]) for m in d["media"] if m["role"] == "camera"])

@@ -1,0 +1,19 @@
+.mcview{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:14px;margin-bottom:10px}
+@media(max-width:700px){.mcview{grid-template-columns:1fr}}
+.stage.vert{aspect-ratio:9/16;max-width:230px;background:#000;border-radius:10px;overflow:hidden;position:relative;display:grid;place-items:center}
+.stage.vert video{width:100%;height:100%;object-fit:cover}
+.clipcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;display:grid;gap:6px}
+.clipcard.approved{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+.clipcard.rejected{opacity:.5}
+.clipcard .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.clipcard .top input{flex:1;min-width:160px;font-weight:600}
+.score{min-width:40px;text-align:center;font-weight:700;color:#fff;border-radius:8px;padding:3px 8px}
+.score.hi{background:var(--ok)}.score.mid{background:var(--warn)}.score.lo{background:var(--muted)}
+.chip{font-size:11px;padding:1px 8px;border-radius:9px;background:var(--meter-bg);color:var(--muted)}
+.chip.warn{background:var(--warn);color:#fff}
+.clipcard .why{font-size:13px;color:var(--muted)}
+.clipcard .bounds{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:12.5px;align-items:center}
+.clipcard .bounds .s{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clipcard .acts{display:flex;gap:6px;flex-wrap:wrap}
+button.ok{background:var(--ok);border-color:var(--ok)}button.no{background:transparent;color:var(--bad);border-color:var(--bad)}
+.vids figure video{max-height:460px}

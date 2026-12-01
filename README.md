@@ -2,7 +2,7 @@
 
 Outil local pour Mac (Intel ou Apple Silicon) : enregistrer un podcast en qualité maximale, puis monter, sous-titrer et publier. Tout tourne sur ton Mac.
 
-> **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) 4 (rush simple + habillage de marque) et 5 (montage multicaméra).** Les suivantes (clips, pack de publication) arrivent ensuite.
+> **État : phases 1 (enregistrement), 2 (import, synchro, transcription), 3 (audio pro) 4 (rush simple + habillage de marque) et 5 (montage multicaméra) et 6 (clips courts).** La suivante (pack de publication) arrive ensuite.
 
 ## Installer (une seule fois)
 
@@ -60,6 +60,15 @@ Pour un podcast filmé avec un **plan large** et un **plan serré par personne**
 
 Limites : coupes franches (pas de fondu), 16:9 seulement (les formats verticaux = clips, phase 6), les zooms et sous-titres brûlés ne sont que dans le MP4.
 
+## Clips courts (page « Clips »)
+
+1. **Clé Claude** : colle ta clé API Anthropic (créée sur console.anthropic.com) dans « Claude » : elle reste sur ton Mac (fichier privé), ou fournis-la par `ANTHROPIC_API_KEY`. **Seul le texte de la transcription** est envoyé à Anthropic (ni audio, ni vidéo). Modèle par défaut : Claude Opus 5.5 ; Sonnet 5.5 (moins cher) et Haiku 5.5 sont au choix. Ordre de grandeur : un épisode de 2 h ≈ 35 000 tokens envoyés (à peu près quelques dizaines de centimes avec Opus 5.5 ; à vérifier sur ta console). Sans clé : mode « sans IA » (règles locales, moins fin).
+2. **Trouver les moments forts** : 10 à 20 clips de 20 à 60 s, chacun avec un titre, une catégorie (accroche, punchline, conseil, histoire, chiffre, controverse), un **score** et la **raison** du choix. Quoi que réponde le modèle, PodStudio garantit : durée dans la fourchette, début et fin sur des **phrases complètes**, pas de chevauchement.
+3. **Valider** : ✓ approuver, ✗ rejeter, renommer, déplacer le début/la fin **phrase par phrase**, écouter dans l'aperçu ; approuver/rejeter en lot selon le score.
+4. **Exporter** les clips approuvés en **9:16** : cadrage sur celui qui parle (caméra serrée, ou visage dans le plan large), léger mouvement et zooms d'emphase, **sous-titres animés** dans la zone sûre des réseaux (mot actif en surbrillance, mots clés encadrés), carte de titre (moteur animé), son à **−14 LUFS**.
+
+Limites : la qualité du choix dépend du modèle et de la transcription (relis toujours) ; avec le moteur « sans IA », les scores sont indicatifs ; les clips verticaux d'un épisode à plusieurs caméras ne montrent jamais le plan large.
+
 ## Publier
 Voir [`docs/PUBLICATION.md`](docs/PUBLICATION.md) : le plus simple est **Spotify for Creators** (gratuit, vidéo native, diffusion automatique vers Apple/Amazon/Deezer par RSS). Pas de publication directe en V1.
 
@@ -80,6 +89,7 @@ Une seule caméra sans micro séparé ? Importe juste la vidéo : son son est tr
 | « Synchro : échec » | Le son de la caméra est trop différent des micros. Fais le **bip de synchro** (activé par défaut) ou un clap net devant la caméra. |
 | « Design animé » indisponible | Node.js n'a pas pu s'installer : relance `install.sh`. Le moteur « Rapide (ffmpeg) » marche sans. |
 | « Caméra non synchronisée » | Le son de la caméra ressemble trop peu aux micros. Garde le **bip de synchro** (début + fin) et fais un **clap** devant les caméras, puis relance l'analyse. |
+| « Clé API refusée » / « Trop de requêtes » / « plus de crédit » | La clé est fausse, la limite de ton compte est atteinte, ou il n'y a plus de crédit : vérifie sur console.anthropic.com. Le mode « sans IA » marche sans clé. |
 | La transcription est lente / la mémoire sature | Ferme Chrome/Slack/Zoom pendant l'analyse (surtout avec 8 Go de RAM). |
 
 Autre souci ? Double-clique `diagnostic.command` et envoie le fichier `~/PodStudio-diagnostic.txt`.

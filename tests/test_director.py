@@ -136,3 +136,23 @@ def test_heavy_crosstalk_does_not_force_wide_shots():
     assert cam_at(p, 4.0) == "A" and cam_at(p, 10.5) == "B" and cam_at(p, 21.5) == "B"
     wide = sum(s["b"] - s["a"] for s in p["shots"] if s["kind"] == "wide")
     assert wide < 0.35 * (p["trim"][1] - p["trim"][0])
+
+
+def test_window_normalisation_uses_whole_episode_levels():
+    """Extrait où Kays parle seul : la diaphonie sur le micro de Hugo ne doit pas passer pour de la parole."""
+    envs = envs_from(A_TURNS, B_TURNS)
+    ref = {k: float(np.percentile(v, 95)) for k, v in envs.items()}
+    w0, w1 = int(24.5 / HOP), int(34.5 / HOP)
+    win = {k: v[w0:w1] for k, v in envs.items()}
+    p = D.normalize({})
+    assert D.activity(win, p)["Hugo"].mean() > 0.5, "sans niveaux de référence, la diaphonie ressemble à de la parole"
+    assert D.activity(win, p, ref)["Hugo"].mean() < 0.05
+    good = D.build_plan(win, CAMS, AVAIL, 10.0, 25.0, {"trim_ends": False, "allow_wide": False}, ref)
+    assert {s["cam"] for s in good["shots"]} == {"A"}
+
+
+def test_no_wide_mode_keeps_the_speaker_even_without_close_camera():
+    envs = envs_from(A_TURNS, B_TURNS)
+    p = D.build_plan(envs, {"wide": "W", "close": {"Kays": "A"}}, AVAIL, 60.0, 25.0, {"allow_wide": False, "trim_ends": False})
+    hugo = [s for s in p["shots"] if s["cam"] == "W"]
+    assert hugo and all(s["speaker"] == "Hugo" for s in hugo)            # le plan large est cadré sur Hugo (clips verticaux)

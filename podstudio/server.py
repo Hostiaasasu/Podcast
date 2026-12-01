@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import platform
 import re
 import subprocess
@@ -30,6 +31,8 @@ from .audio import master as AM, process as AP
 from . import brand as BR
 from .rush import render as RR
 from .multicam import director as MD, render as MR
+from .clips import render as CR, select as CSEL, service as CS
+from . import secrets as SECRETS
 
 WEB = Path(__file__).parent / "web"
 
@@ -130,6 +133,34 @@ class ShotsIn(BaseModel):
     zooms: list[dict] | None = None
 
 
+class FindClipsIn(BaseModel):
+    settings: dict = {}
+
+
+class ClipPatch(BaseModel):
+    status: str | None = None
+    title: str | None = None
+    keywords: list[str] | None = None
+    sa: int | None = None
+    sb: int | None = None
+
+
+class BulkIn(BaseModel):
+    action: str
+    min_score: int = 0
+
+
+class ExportClipsIn(BaseModel):
+    ids: list[str] | None = None
+    settings: dict = {}
+
+
+class ClaudeSettingsIn(BaseModel):
+    api_key: str | None = None
+    model: str | None = None
+    clear: bool = False
+
+
 class BrandIn(BaseModel):
     brand: dict
 
@@ -143,7 +174,7 @@ def _err(e: Exception, code: int = 400):
 
 
 def create_app(fake_audio: bool = False, backend=None, workdir: str | None = None,
-               transcriber=None, fake_transcriber: bool = False) -> FastAPI:
+               transcriber=None, fake_transcriber: bool = False, llm_factory=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         cfg = load_config()
@@ -770,6 +801,145 @@ def create_app(fake_audio: bool = False, backend=None, workdir: str | None = Non
             return MR.export_timeline(app.state.store, pid)
         except (ProjectError, MediaError) as e:
             _err(e)
+
+    # ------------------------------------------------------------------ phase 6 : clips courts
+    def _llm_factory():
+        if llm_factory is not None:
+            return llm_factory
+        key, _ = SECRETS.get_api_key()
+        if not key:
+            return None
+        return lambda model: CSEL.ClaudeSelector(key, model, base_url=os.environ.get("PODSTUDIO_ANTHROPIC_BASE_URL") or None)
+
+    @app.get("/api/settings/claude")
+    def get_claude():
+        key, src = SECRETS.get_api_key()
+        from .config import load_config
+        model = load_config().get("claude_model", CSEL.DEFAULT_MODEL)
+        return {"configured": bool(key or llm_factory), "source": src, "masked": SECRETS.mask(key), "model": model,
+                "models": CSEL.MODELS}
+
+    @app.put("/api/settings/claude")
+    def put_claude(body: ClaudeSettingsIn):
+        from .config import load_config, save_config
+        try:
+            if body.clear:
+                SECRETS.clear_api_key()
+            if body.api_key:
+                SECRETS.set_api_key(body.api_key)
+            if body.model:
+                if body.model not in CSEL.MODELS:
+                    raise ValueError("Modèle inconnu.")
+                cfg = load_config()
+                cfg["claude_model"] = body.model
+                save_config(cfg)
+        except ValueError as e:
+            _err(e)
+        return get_claude()
+
+    @app.post("/api/settings/claude/test")
+    async def test_claude():
+        f = _llm_factory()
+        if f is None:
+            raise HTTPException(400, "Aucune clé API Claude enregistrée.")
+
+        def ping():
+            sel = f("claude-haiku-5-5")
+            r = sel.client.messages.create(model="claude-haiku-5-5", max_tokens=16, messages=[{"role": "user", "content": "Réponds : ok"}])
+            return {"ok": True, "model": r.model}
+        try:
+            return await run_in_threadpool(ping)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(400, CSEL._explain(e))
+
+    def load_json_t(pid: str):
+        return T.load_json(app.state.store.path(pid) / "transcript" / "transcript.json")
+
+    @app.get("/api/projects/{pid}/clips")
+    def get_clips(pid: str):
+        try:
+            st = CS.get_state(app.state.store, pid)
+            try:
+                sents, _ = CS.sentences_of(app.state.store, pid)
+                st["sentences"] = [{"i": x["i"], "s": round(x["start"], 2), "e": round(x["end"], 2), "spk": x.get("spk"), "t": x["text"]} for x in sents]
+            except MediaError:
+                st["sentences"] = []
+            st["has_key"] = bool(SECRETS.get_api_key()[0] or llm_factory)
+            proj = app.state.store.load(pid)
+            tb = (load_json_t(pid) or {}).get("timebase", "")
+            st["preview"] = None
+            work = app.state.store.work_dir(pid)
+            for c in sorted([m for m in proj.get("media", []) if m["role"] == "camera"],
+                            key=lambda m: 0 if (m.get("shot") or {}).get("kind") == "wide" else 1):
+                if not (work / "proxies" / f"{c['id']}-{c['hash']}.mp4").exists():
+                    continue
+                sy = proj.get("sync", {}).get(c["id"], {})
+                if tb == "mic" and sy.get("ok"):
+                    st["preview"] = {"media_id": c["id"], "offset_s": sy["offset_s"], "scale": sy["scale"]}
+                    break
+                if tb == f"camera:{c['id']}":
+                    st["preview"] = {"media_id": c["id"], "offset_s": 0.0, "scale": 1.0}
+                    break
+            st["defaults"] = CS.DEFAULTS
+            st["export_defaults"] = CR.DEFAULTS
+            return st
+        except ProjectError as e:
+            _err(e, 404)
+
+    @app.post("/api/projects/{pid}/clips/find")
+    def find_clips(pid: str, body: FindClipsIn):
+        try:
+            app.state.store.path(pid)
+            clean = CS.normalize(body.settings)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        factory = _llm_factory()
+        return app.state.jobs.submit(pid, "clips-find", lambda ctx: CS.find_clips(ctx, store, pid, clean, factory),
+                                     "Recherche des moments forts")
+
+    @app.patch("/api/projects/{pid}/clips/{cid}")
+    def patch_clip(pid: str, cid: str, body: ClipPatch):
+        try:
+            return CS.update_clip(app.state.store, pid, cid, body.model_dump(exclude_none=True))
+        except (ProjectError, MediaError) as e:
+            _err(e)
+
+    @app.post("/api/projects/{pid}/clips/bulk")
+    def bulk_clips(pid: str, body: BulkIn):
+        if body.action not in ("approve_above", "reject_below", "reset"):
+            _err(ValueError("Action inconnue."))
+        try:
+            return {"changed": CS.bulk(app.state.store, pid, body.action, body.min_score)}
+        except ProjectError as e:
+            _err(e)
+
+    @app.post("/api/projects/{pid}/clips/export")
+    def export_clips(pid: str, body: ExportClipsIn):
+        try:
+            app.state.store.path(pid)
+            clean = CR.normalize(body.settings)
+        except (ProjectError, MediaError) as e:
+            _err(e)
+        store = app.state.store
+        return app.state.jobs.submit(pid, "clips-export", lambda ctx: CR.run_clips(ctx, store, pid, body.ids, clean),
+                                     "Export des clips verticaux")
+
+    @app.get("/api/projects/{pid}/clip-file/{name}")
+    def clip_file(pid: str, name: str):
+        if not re.fullmatch(r"[A-Za-z0-9_.\-]+\.(mp4|json)", name):
+            raise HTTPException(404, "Fichier introuvable.")
+        try:
+            f = app.state.store.path(pid) / "exports" / "clips" / name
+        except ProjectError as e:
+            _err(e, 404)
+        if not f.exists():
+            raise HTTPException(404, "Fichier introuvable : lance l'export.")
+        return FileResponse(f, media_type="video/mp4" if f.suffix == ".mp4" else "application/json")
+
+    @app.get("/clips")
+    def clips_page():
+        return FileResponse(WEB / "clips.html")
 
     @app.get("/multicam")
     def multicam_page():

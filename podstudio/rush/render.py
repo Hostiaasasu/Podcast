@@ -41,6 +41,7 @@ DEFAULTS: dict = {
     "engine": "ffmpeg",               # ffmpeg (rapide) | remotion (animations, clips courts)
     "title": {"text": "", "sub": "", "seconds": 3.2},   # carte de titre (moteur Remotion)
     "remotion_max_s": 900,            # au-delà, Remotion est trop lent : on refuse proprement
+    "keywords": [],                   # mots à mettre en valeur dans les sous-titres animés
     "restore": [],                    # passages retirés que l'utilisateur a remis
 }
 
@@ -298,7 +299,7 @@ def _encoder(quality: str, fps: float) -> list[str]:
 
 
 def run_rush(ctx, store: ProjectStore, pid: str, media_id: str | None, settings: dict | None,
-             name: str = "rush") -> dict:
+             name: str = "rush", edl_override: dict | None = None, record: bool = True) -> dict:
     s = normalize(settings)
     m = _media(store, pid, media_id)
     proj = store.load(pid)
@@ -306,7 +307,9 @@ def run_rush(ctx, store: ProjectStore, pid: str, media_id: str | None, settings:
     edl = saved["edl"] if saved and saved.get("media_id") == m["id"] and saved["settings"].get("cuts") == s["cuts"] \
         and saved["settings"].get("restore") == s["restore"] else None
     ctx.progress(0.0, "Calcul des coupes…")
-    if edl is None:
+    if edl_override is not None:
+        edl = edl_override
+    elif edl is None:
         edl = plan_rush(ctx, store, pid, m["id"], s)
     segs = edl["segments"]
     words = _words(store, pid, m)
@@ -384,11 +387,13 @@ def run_rush(ctx, store: ProjectStore, pid: str, media_id: str | None, settings:
         if use_rm:
             R_remotion.render_clip(target, out_words, brand, s["title"] if s["title"]["text"] else None, dst,
                                    int(fps_use), ow, oh, total, work / "rush", 16,
-                                   lambda x, t=f: pg(share + x * (1 - share), f"Habillage animé {t} (Remotion)…"), ctx.cancel)
+                                   lambda x, t=f: pg(share + x * (1 - share), f"Habillage animé {t} (Remotion)…"), ctx.cancel,
+                                   keywords=s["keywords"])
         results[f] = str(dst)
     report = {"files": results, "edl": edl["stats"], "audio": {k: aud[k] for k in ("lufs", "true_peak", "duration_s", "expected_s")},
               "settings": s, "at": now_iso()}
     atomic_write_json(outdir / f"{name}.json", report)
-    store.mutate(pid, lambda d: d.setdefault("rush", {}).update({"result": report, "settings": s}))
+    if record:
+        store.mutate(pid, lambda d: d.setdefault("rush", {}).update({"result": report, "settings": s}))
     ctx.progress(1.0, f"Terminé : {edl['stats']['final_s']:.0f} s au lieu de {edl['stats']['original_s']:.0f} s")
     return report
